@@ -8,7 +8,7 @@ import {
   type DashboardResponse, type MonthlyInvoice,
 } from "@shared/api";
 import { platform } from "@shared/platform";
-import { derivePostpaid, derivePrepaid, schemeFromAddress, TARGET_RUNWAY_DAYS } from "@shared/insights";
+import { billRebate, derivePostpaid, derivePrepaid, schemeFromAddress, TARGET_RUNWAY_DAYS, withPaymentsFeed } from "@shared/insights";
 import { billingPeriod, kwh, parseUppclDate, rupees, toNum } from "@shared/utils";
 import { Bars } from "../../src/Bars";
 import { saveSnapshot } from "../../src/widget";
@@ -16,12 +16,12 @@ import { HELPLINE_TEL, openFor } from "@shared/complaints";
 import { getBudget } from "../../src/alerts";
 import { FINGERPRINT_KEY, JUST_PAID_KEY, keystore, NAME_KEY, UPPCL_SMART_URL } from "../../src/boot";
 import { UpdateCard } from "../../src/github";
-import { AreaOutageNote, PlannedCutBanner, ReportSheet } from "../../src/report";
+import { AreaOutageNote, PlannedCutBanner, ReportSheet, useOutageLine } from "../../src/report";
 
 import { ErrorNote } from "../../src/errors";
 import { useI18n } from "../../src/i18n";
 import {radius, useColors } from "../../src/theme";
-import {ActionTile, animateNext, Button, Card, Glow, Insight, Pill, Screen, Skeleton, SkeletonChartCard, SlowNote, Txt } from "../../src/ui";
+import {ActionTile, animateNext, Button, Card, Insight, Pill, Screen, Skeleton, SkeletonChartCard, SlowNote, Txt } from "../../src/ui";
 import { Icon, type IconName } from "../../src/icons";
 import { openLink } from "../../src/links";
 
@@ -52,7 +52,7 @@ export default function Home() {
     <Screen>
       <View style={{ gap: 8, marginBottom: 4 }}><Skeleton w="45%" h={30} /><Skeleton w="65%" h={14} /></View>
       <Card style={styles.hero}><Skeleton w="45%" h={14} /><Skeleton w="60%" h={52} /><Skeleton w="85%" h={14} /><Skeleton h={48} r={14} /></Card>
-      <View style={styles.actions}>{[0, 1, 2].map((i) => <Card key={i} style={{ flex: 1, alignItems: "center", gap: 10 }}><Skeleton w={44} h={44} r={22} /><Skeleton w="70%" h={14} /></Card>)}</View>
+      <View style={styles.actions}>{[0, 1].map((i) => <Card key={i} style={{ flex: 1, minHeight: 56, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10 }}><Skeleton w={20} h={20} r={4} /><Skeleton w="60%" h={14} /></Card>)}</View>
       <SkeletonChartCard />
       <SlowNote loading />
     </Screen>
@@ -79,6 +79,7 @@ function ComplaintStatus() {
   const c = useColors();
   const { t, span, ago, upstream } = useI18n();
   const { data } = useMyComplaints();
+  const outage = useOutageLine();
   const list = data?.complaints ?? [];
   const open = list.find((x) => x.is_open);
   const fixed = !open ? list.find((x) => { const at = parseUppclDate(x.closing_date)?.getTime(); return at && Date.now() - at < 24 * 3600_000; }) : undefined;
@@ -91,13 +92,12 @@ function ComplaintStatus() {
     : [ms !== null && t("cx_took", { t: span(ms) }), x.closing_date && ago(parseUppclDate(x.closing_date)!)].filter(Boolean).join(" · ");
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/complaint/[no]", params: { no: x.complaint_no } })}
-      style={({ pressed }) => [styles.complaint, { backgroundColor: open ? c.accentSoft : c.surface, borderColor: c.line, opacity: pressed ? 0.85 : 1 }]}>
-      <View style={[styles.complaintIcon, { backgroundColor: c.pill }]}>
-        <Icon name={open ? "supportAgent" : "checkCircle"} size={20} color={open ? c.pillText : c.ok} />
-      </View>
+      style={({ pressed }) => [styles.complaint, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.85 : 1 }]}>
+      <Icon name={open ? "supportAgent" : "checkCircle"} size={20} color={open ? c.muted : c.ok} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Txt v="body" weight="semibold" numberOfLines={2}>{t(open ? "hc_open" : "hc_fixed", { type })}</Txt>
         {!!line && <Txt v="caption" color="muted" numberOfLines={1}>{line}</Txt>}
+        {open && !!outage && <Txt v="caption" color="warn" numberOfLines={3}>{outage}</Txt>}
       </View>
       <Icon name="chevronRight" size={20} color={c.muted} />
     </Pressable>
@@ -139,8 +139,8 @@ function GearButton() {
   const { t } = useI18n();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t("settings_title")} onPress={() => router.push("/settings")}
-      hitSlop={8} style={({ pressed }) => [styles.gear, { backgroundColor: c.pill, opacity: pressed ? 0.8 : 1 }]}>
-      <Icon name="settings" size={22} color={c.pillText} />
+      hitSlop={8} style={({ pressed }) => [styles.gear, { opacity: pressed ? 0.6 : 1 }]}>
+      <Icon name="settings" size={24} color={c.muted} />
     </Pressable>
   );
 }
@@ -179,10 +179,10 @@ function Greeting({ data }: { data: DashboardResponse }) {
         {/* Which kind of connection this is, at a glance: the whole Home changes with it. */}
         <View style={styles.metaRow}>
           <View style={[styles.kind, { backgroundColor: c.pill }]}>
-            <Txt v="caption" weight="bold" color="pillText">{data.site.connectionType === "postpaid" ? t("postpaid") : t("prepaid")}</Txt>
+            <Txt v="caption" weight="medium" color="pillText">{data.site.connectionType === "postpaid" ? t("postpaid") : t("prepaid")}</Txt>
           </View>
           {/* Never let invented numbers pass for a real account. */}
-          {testData && <View style={[styles.kind, { backgroundColor: c.accentSoft }]}><Txt v="caption" weight="bold" color="accent">{t("sample_data")}</Txt></View>}
+          {testData && <View style={[styles.kind, { backgroundColor: c.accentSoft }]}><Txt v="caption" weight="medium" color="accent">{t("sample_data")}</Txt></View>}
           <Txt v="caption" color="muted" style={{ flexShrink: 1 }}>{ago ? t("meter_line", { id: meterId, ago }) : readingsTo ? t("meter_readings_to", { id: meterId, date: readingsTo }) : t("meter_only", { id: meterId })}</Txt>
         </View>
       </View>
@@ -198,15 +198,16 @@ function Greeting({ data }: { data: DashboardResponse }) {
 function QuickActions({ data, onBill, billBusy, hasDues }: { data: DashboardResponse; onBill?: () => void; billBusy?: boolean; hasDues?: boolean }) {
   const { t } = useI18n();
   const [report, setReport] = useState(false); // "No power?" asks what's wrong first (src/report.tsx)
+  const payAhead = data.site.connectionType === "postpaid" && !hasDues;
   return (
     <View style={styles.actions}>
       <ReportSheet data={data} visible={report} onClose={() => setReport(false)} />
       {/* Prepaid has no bill PDF, so its tiles are the two ways to report a cut. */}
-      {onBill && <ActionTile icon="receiptLong" title={billBusy ? t("opening") : t("qa_bill")} onPress={onBill} disabled={billBusy} />}
-      <ActionTile icon="bolt" title={t("qa_no_power")} onPress={() => setReport(true)} />
+      {onBill && <ActionTile stacked={payAhead} icon="receiptLong" title={billBusy ? t("opening") : t("qa_bill")} onPress={onBill} disabled={billBusy} />}
+      <ActionTile stacked={payAhead} icon="bolt" title={t("qa_no_power")} onPress={() => setReport(true)} />
       {!onBill && <ActionTile icon="call" title={t("call_1912")} onPress={() => openLink(`tel:${HELPLINE_TEL}`)} />}
       {/* When a bill is due, the hero's Pay button is the one; the tile is for paying ahead. */}
-      {data.site.connectionType === "postpaid" && !hasDues && <ActionTile icon="currencyRupee" title={t("qa_pay")} onPress={() => router.push("/pay")} />}
+      {payAhead && <ActionTile stacked icon="currencyRupee" title={t("qa_pay")} onPress={() => router.push("/pay")} />}
     </View>
   );
 }
@@ -273,7 +274,6 @@ function Prepaid({ data }: { data: DashboardResponse }) {
   return (
     <>
       <Card style={styles.hero}>
-        <Glow />
         <Txt v="label" color="muted">{t("balance_lasts")}</Txt>
         {days !== null ? (
           <View style={styles.bigRow}>
@@ -340,6 +340,7 @@ function Postpaid({ data }: { data: DashboardResponse }) {
   const { t, locale, lang } = useI18n();
   const { data: outstanding, error: outstandingError } = useOutstanding();
   const { data: invoiceResp } = useLatestInvoice();
+  const { data: payments } = usePayments(20);
   const { data: yearly } = useYearlyHistory();
   const { data: wssArrears } = useWssArrears();
   const { data: wssConsumer } = useWssConsumer();
@@ -367,7 +368,11 @@ function Postpaid({ data }: { data: DashboardResponse }) {
   // Paid the bill's on-time amount by the due date (the bill: ₹1,500, "₹1,485 if paid by 16 Oct"). UPPCL's balance
   // then still shows the ₹15 rebate until it applies it: that is not owed. Seen 7 Oct 2026.
   const settledWithRebate = (() => {
-    if (!leftAfterPay || !inv) return false;
+    if (!inv) return false;
+    // Paid anywhere (UPPCL site, bank, office): the bill record or payments feed shows it; same rebate rule.
+    const rebate = billRebate(withPaymentsFeed([inv], payments?.data ?? [])[0]);
+    if (rebate !== null && Math.abs(d.outstandingAmt - rebate) <= 1) return true;
+    if (!leftAfterPay) return false;
     const bill = toNum(inv.bill_amt), gap = bill - leftAfterPay.amount;
     const due = parseUppclDate(inv.due_dt)?.getTime();
     return gap > 0 && gap <= bill * 0.02 && Math.abs(d.outstandingAmt - gap) <= 1 && !!due && leftAfterPay.at <= due + 86_399_000;
@@ -435,7 +440,6 @@ function Postpaid({ data }: { data: DashboardResponse }) {
   return (
     <>
       <Card style={styles.hero}>
-        <Glow />
         {hasDues ? (
           <>
             <Txt v="label" color="muted">{t("amount_due")}</Txt>
@@ -528,11 +532,10 @@ function Postpaid({ data }: { data: DashboardResponse }) {
 }
 
 const styles = StyleSheet.create({
-  complaint: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 12, minHeight: 64 },
-  complaintIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  complaint: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: radius.tile, borderWidth: StyleSheet.hairlineWidth, padding: 12, minHeight: 64 },
   greeting: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 },
-  gear: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  hero: { overflow: "hidden", gap: 10, borderRadius: radius.card },
+  gear: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginRight: -12 },
+  hero: { gap: 10 },
   bigRow: { flexDirection: "row", alignItems: "flex-end", gap: 6 },
   track: { height: 8, borderRadius: 4, overflow: "hidden" },
   fill: { height: "100%", borderRadius: 4 },
@@ -543,6 +546,6 @@ const styles = StyleSheet.create({
   tileHead: { flexDirection: "row", alignItems: "center", gap: 5 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 2 },
-  kind: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 },
+  kind: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
   actions: { flexDirection: "row", gap: 10 },
 });

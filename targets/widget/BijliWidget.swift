@@ -103,13 +103,13 @@ struct Provider: TimelineProvider {
 // MARK: Views
 
 struct Palette {
-  let text, muted, ok, warn, critical, big, glow, bg, button, onButton, soft, onSoft: Color
+  let text, muted, ok, warn, critical, big, bg, button, onButton, soft, onSoft: Color
   static func of(_ scheme: ColorScheme) -> Palette {
     scheme == .dark
       ? Palette(text: hex(0xE7E7F3), muted: hex(0xA2A4BD), ok: hex(0x7FD1A0), warn: hex(0xF29A5E), critical: hex(0xF4A59C), big: hex(0xFFE3B0),
-                glow: hex(0x3A2F1E), bg: hex(0x181A2E), button: hex(0xFFE3B0), onButton: hex(0x1B1C2E), soft: hex(0x2A2D48), onSoft: hex(0xE7E7F3))
+                bg: hex(0x181A2E), button: hex(0xFFE3B0), onButton: hex(0x1B1C2E), soft: hex(0x2A2D48), onSoft: hex(0xE7E7F3))
       : Palette(text: hex(0x1B1C2E), muted: hex(0x585A73), ok: hex(0x2E7550), warn: hex(0xA04A14), critical: hex(0xB3261E), big: hex(0x1B1C2E),
-                glow: hex(0xFBE8C6), bg: hex(0xF3F3F8), button: hex(0x3B47A8), onButton: hex(0xFFFFFF), soft: hex(0xE3E4F4), onSoft: hex(0x2B3380))
+                bg: hex(0xF3F3F8), button: hex(0x3B47A8), onButton: hex(0xFFFFFF), soft: hex(0xE3E4F4), onSoft: hex(0x2B3380))
   }
   func tone(_ t: String) -> Color { t == "critical" ? critical : t == "warn" ? warn : text }
 }
@@ -213,7 +213,7 @@ struct MeterView: View {
     }
     .widgetURL(URL(string: "uppclpro://"))
     .containerBackground(for: .widget) {
-      LinearGradient(colors: [c.glow, c.bg], startPoint: .topTrailing, endPoint: .bottomLeading)
+      c.bg
     }
   }
 }

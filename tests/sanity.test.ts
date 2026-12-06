@@ -382,6 +382,11 @@ describe("billRebate", () => {
     expect(billRebate(b({ payment_amt: "1612" }))).toBeNull();
     expect(billRebate(b({ payment_amt: "1000" }))).toBeNull(); // part payment, not a rebate
   });
+  test("paid on the UPPCL site: the payments feed fills the bill, so Home sees the rebate, not a due", () => {
+    const bill = b({ bill_dt: "2026-09-01T00:00:00+05:30", payment_amt: "", payment_dt: "" });
+    const fed = withPaymentsFeed([bill], [{ payment_dt: "2026-09-11T00:00:00+05:30", amt: "1597" }])[0];
+    expect(billRebate(fed)).toBe(15);
+  });
 });
 
 describe("1912 supply complaint (signed-in form 9212)", () => {

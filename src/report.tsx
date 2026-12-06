@@ -51,7 +51,7 @@ export function Filed({ complaintNo, place, onTrack }: { complaintNo: string | n
   const { t } = useI18n();
   return (
     <View style={{ gap: 12, alignItems: "center", paddingVertical: 16 }}>
-      <View style={[styles.done, { backgroundColor: c.pill }]}><Icon name="checkCircle" size={44} color={c.ok} /></View>
+      <View style={styles.done}><Icon name="checkCircle" size={48} color={c.ok} /></View>
       <Txt v="title" style={{ textAlign: "center" }}>{t("rp_filed_title")}</Txt>
       <Txt v="body" color="muted" style={{ textAlign: "center" }}>{complaintNo ? t("rp_filed_no", { no: complaintNo }) : t("rp_filed_pending")}</Txt>
       {/* What happens next, so nobody wonders whether to call too. */}
@@ -217,7 +217,8 @@ export function ReportSheet({ data, visible, onClose }: { data: DashboardRespons
 
 /** UPPCL has logged an outage on the user's line (1912 "Outage Information"): say what and since when, so nobody
  *  wonders whether it's just their house. Shown only when 1912 lists one. */
-export function AreaOutageNote() {
+/** The live outage 1912 has logged for your line, as one sentence; null when there isn't one. */
+export function useOutageLine(): string | null {
   const { t, locale } = useI18n();
   const { data } = useAreaOutage();
   const now = new Date();
@@ -228,7 +229,14 @@ export function AreaOutageNote() {
   const at = (s: string | null) => { const d = parseUppclDate(s); if (!d) return s ?? "";
     return d.toDateString() === now.toDateString() ? clock(d, locale) : `${d.toLocaleDateString(locale, { day: "numeric", month: "short" })}, ${clock(d, locale)}`; };
   const when = o.from && o.to ? t("outage_when", { from: at(o.from), to: at(o.to) }) : o.from ? t("outage_since", { from: at(o.from) }) : "";
-  return <Insight tone="warn" icon="warning" text={[t(where ? "outage_on" : "outage_on_line", { where: where ?? "" }), when, o.info].filter(Boolean).join(" · ")} />;
+  return [t(where ? "outage_on" : "outage_on_line", { where: where ?? "" }), when, o.info].filter(Boolean).join(" · ");
+}
+
+/** With an open complaint, Home's complaint row carries the outage line instead (one status row, not two). */
+export function AreaOutageNote() {
+  const text = useOutageLine();
+  const complaintOpen = useMyComplaints().data?.complaints.some((c) => c.is_open);
+  return text && !complaintOpen ? <Insight tone="warn" icon="warning" text={text} /> : null;
 }
 
 /** PVVNL's daily "Scheduled Supply Outage Information" PDF: found on its home page when asked (straight from the
@@ -279,7 +287,7 @@ export function LinkHelp({ onCheck }: { onCheck: () => void }) {
         <Txt v="body" color="muted">{t("lk_why")}</Txt>
         {(["lk_1", "lk_2", "lk_3", "lk_4", "lk_5"] as const).map((k, i) => (
           <View key={k} style={styles.step}>
-            <Txt v="label" weight="bold" color="primary">{i + 1}</Txt>
+            <Txt v="label" weight="semibold" color="primary">{i + 1}</Txt>
             <Txt v="body" style={{ flex: 1 }}>{t(k)}</Txt>
           </View>
         ))}
@@ -313,7 +321,7 @@ export function DangerRow() {
     <Pressable accessibilityRole="button" accessibilityLabel={`${t("rp_danger_row")}. ${t("rp_danger_row_sub")}`}
       onPress={() => void Linking.openURL(`tel:${HELPLINE_TEL}`)}
       style={({ pressed }) => [styles.danger, { backgroundColor: pressed ? c.criticalSoft : c.surface, borderColor: c.line }]}>
-      <View style={[styles.dangerIcon, { backgroundColor: c.criticalSoft }]}><Icon name="warning" size={20} color={c.critical} /></View>
+      <View style={styles.dangerIcon}><Icon name="warning" size={20} color={c.critical} /></View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Txt v="body" weight="semibold" color="critical">{t("rp_danger_row")}</Txt>
         <Txt v="caption" color="muted">{t("rp_danger_row_sub")}</Txt>
@@ -374,7 +382,7 @@ export function PlannedCutBanner() {
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${when(x)}. ${sub}`} onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.banner, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.85 : 1 }]}>
-        <View style={[styles.bannerIcon, { backgroundColor: c.pill }]}><Icon name="event" size={20} color={c.pillText} /></View>
+        <View style={styles.bannerIcon}><Icon name="event" size={20} color={c.muted} /></View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Txt v="body" weight="semibold" numberOfLines={2}>{when(x)}</Txt>
           <Txt v="caption" color="muted" numberOfLines={1}>{sub}</Txt>
@@ -414,14 +422,14 @@ export function PlannedCutSheet({ cuts, visible, onClose }: { cuts: (MyCut & { f
 
 const styles = StyleSheet.create({
   banner: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 12, minHeight: 64 },
-  bannerIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  bannerIcon: { width: 24, alignItems: "center", justifyContent: "center" },
   cut: { gap: 6 },
   cutRow: { flexDirection: "row", gap: 8 },
   link: { minHeight: 48, paddingHorizontal: 12, justifyContent: "center", alignSelf: "center" },
   danger: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 64, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth },
   step: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
-  dangerIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  dangerIcon: { width: 24, alignItems: "center", justifyContent: "center" },
   where: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: -4 },
-  done: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
+  done: { alignItems: "center", justifyContent: "center" },
   input: { minHeight: 104 },
 });

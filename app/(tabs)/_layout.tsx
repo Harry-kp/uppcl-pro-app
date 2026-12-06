@@ -43,7 +43,7 @@ export default function TabsLayout() {
             title: t(tab.label),
             tabBarLabel: ({ focused }) => (
               <Text numberOfLines={1} style={{
-                fontFamily: focused ? (lang === "hi" ? font.hiBold : font.bold) : (lang === "hi" ? font.hiRegular : font.medium),
+                fontFamily: focused ? (lang === "hi" ? font.hiSemibold : font.semibold) : (lang === "hi" ? font.hiRegular : font.medium),
                 fontSize: 12, marginTop: 4, color: focused ? c.primary : c.muted,
               }}>
                 {t(tab.label)}

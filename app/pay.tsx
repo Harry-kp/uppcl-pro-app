@@ -20,7 +20,7 @@ import { billingPeriod, parseUppclDate, rupees } from "@shared/utils";
 import { UPPCL_SMART_URL } from "../src/boot";
 import { ErrorNote } from "../src/errors";
 import { useI18n } from "../src/i18n";
-import { useColors } from "../src/theme";
+import { radius, useColors } from "../src/theme";
 import { Spinner, Button, Insight, Segmented, Skeleton, SlowNote, Txt, familyFor, Field } from "../src/ui";
 import { Icon } from "../src/icons";
 import { appLinkFor, openLink } from "../src/links";
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   note: { flexDirection: "row", alignItems: "center", gap: 6 },
   foot: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 40 },
   qrWrap: { position: "absolute", left: 0, right: 0, bottom: 0, top: 100, alignItems: "center", justifyContent: "center", padding: 16, zIndex: 2 },
-  qrCard: { alignItems: "center", gap: 10, padding: 20, borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, width: "100%", maxWidth: 360 },
+  qrCard: { alignItems: "center", gap: 10, padding: 20, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, width: "100%", maxWidth: 360 },
   tip: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 10 },
   loading: { alignItems: "center", justifyContent: "center", gap: 10, padding: 24 },
   sheetHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 48, paddingBottom: 10, paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth },

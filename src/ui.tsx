@@ -1,5 +1,5 @@
 /** Small design-system primitives. Every colour comes from theme.ts. */
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, LayoutAnimation, Modal, PanResponder, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
   type DimensionValue, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -9,15 +9,14 @@ import { router } from "expo-router";
 import { font, radius, space, useColors, type Colors } from "./theme";
 import { useI18n } from "./i18n";
 import { Icon, type IconName } from "./icons";
-import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
 type Variant = "hero" | "title" | "heading" | "value" | "body" | "label" | "caption";
 
 const SIZES: Record<Variant, { size: number; line: number; weight: Weight }> = {
-  hero: { size: 64, line: 64, weight: "extrabold" },
-  title: { size: 28, line: 32, weight: "bold" },
-  heading: { size: 17, line: 22, weight: "bold" },
-  value: { size: 20, line: 24, weight: "bold" },
+  hero: { size: 64, line: 64, weight: "semibold" },
+  title: { size: 28, line: 32, weight: "semibold" },
+  heading: { size: 17, line: 22, weight: "semibold" },
+  value: { size: 20, line: 24, weight: "semibold" },
   body: { size: 15, line: 21, weight: "regular" },
   label: { size: 13, line: 18, weight: "medium" },
   caption: { size: 12, line: 16, weight: "regular" },
@@ -182,21 +181,19 @@ function toneColors(c: Colors, tone: Tone) {
 /** Status pill: never colour alone — always an icon and a word too. */
 /** A quick-action tile: icon, title, optional one-line description. One look for the same job on Home and
  *  Complaints (UX-R27). `primary` is the filled card for a screen's main action (icon left, text right). */
-export function ActionTile({ icon, title, desc, onPress, primary, disabled }: {
-  icon: IconName; title: string; desc?: string; onPress: () => void; primary?: boolean; disabled?: boolean;
+export function ActionTile({ icon, title, desc, onPress, primary, disabled, stacked }: {
+  icon: IconName; title: string; desc?: string; onPress: () => void; primary?: boolean; disabled?: boolean; stacked?: boolean; // icon above the label: three in a row
 }) {
   const c = useColors();
   const fg = primary ? c.onPrimary : c.text;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={desc ? `${title}, ${desc}` : title} accessibilityState={{ disabled: !!disabled }}
       onPress={onPress} disabled={disabled}
-      style={({ pressed }) => [primary ? styles.tileRow : styles.tile,
+      style={({ pressed }) => [primary ? styles.tileRow : styles.tile, stacked && styles.tileStacked,
         primary ? { backgroundColor: c.primary } : { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth },
         { opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }]}>
-      <View style={[styles.tileIcon, { backgroundColor: primary ? "transparent" : c.pill }]}>
-        <Icon name={icon} size={22} color={primary ? c.onPrimary : c.primary} />
-      </View>
-      <View style={primary ? { flex: 1, gap: 2 } : { gap: 2, alignSelf: "stretch" }}>
+      <Icon name={icon} size={20} color={primary ? c.onPrimary : c.muted} />
+      <View style={{ flex: 1, gap: 2 }}>
         <Txt v={desc ? "heading" : "label"} weight="semibold" style={{ color: fg }}>{title}</Txt>
         {!!desc && <Txt v="caption" color={primary ? undefined : "muted"} style={primary ? { color: fg, opacity: 0.9 } : undefined}>{desc}</Txt>}
       </View>
@@ -212,7 +209,7 @@ export function Pill({ label, tone = "ok", icon, flipIcon }: { label: string; to
     <View style={[styles.pill, { backgroundColor: bg }]}>
       <View style={flipIcon && { transform: [{ scaleY: -1 }] }}><Icon name={icon ?? TONE_ICON[tone]} size={12} color={fg} /></View>
       {/* Devanagari's headline sits high in the taller Hindi line box: nudge it to the icon's centre (seen in chips). */}
-      <Txt v="caption" weight="bold" style={{ color: fg, flexShrink: 1, marginTop: lang === "hi" ? 3 : 0 }}>{label}</Txt>
+      <Txt v="caption" weight="medium" style={{ color: fg, flexShrink: 1, marginTop: lang === "hi" ? 3 : 0 }}>{label}</Txt>
     </View>
   );
 }
@@ -226,7 +223,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
         return (
           <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)}
             style={[styles.segItem, on && { backgroundColor: c.surface }]}>
-            <Txt v="label" color={on ? "text" : "muted"} weight={on ? "bold" : "medium"} style={{ textAlign: "center" }}>{o.label}</Txt>
+            <Txt v="label" color={on ? "text" : "muted"} weight={on ? "semibold" : "medium"} style={{ textAlign: "center" }}>{o.label}</Txt>
           </Pressable>
         );
       })}
@@ -237,43 +234,14 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 /** Tinted note with a tone icon; ends with something the user can act on. */
 export function Insight({ text, tone = "accent", icon }: { text: string; tone?: Tone; icon?: IconName }) {
   const c = useColors();
-  const { bg, fg } = toneColors(c, tone);
+  const fg = tone === "warn" || tone === "critical" ? toneColors(c, tone).fg : c.muted;
   return (
-    <View style={[styles.insight, { backgroundColor: bg }]}>
+    <View style={[styles.insight, { backgroundColor: c.surface, borderColor: c.line }]}>
       <Icon name={icon ?? (tone === "accent" ? "info" : TONE_ICON[tone])} size={18} color={fg} />
       <Txt v="label" style={{ flex: 1 }}>{text}</Txt>
     </View>
   );
 }
-
-/**
- * Lamp-light glow from the top-right corner (the Dusk "balance" signature).
- * Place first inside a container. Sized from onLayout in pixels: percentage
- * sizes on react-native-svg left a hard-edged box on Android.
- */
-export const Glow = memo(function Glow() {
-  const c = useColors();
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}
-      onLayout={(e) => {
-        const { width: w, height: h } = e.nativeEvent.layout;
-        setSize((s) => (s && s.w === w && s.h === h ? s : { w, h })); // same size → no SVG redraw
-      }}>
-      {size && (
-        <Svg width={size.w} height={size.h}>
-          <Defs>
-            <RadialGradient id="glow" gradientUnits="userSpaceOnUse" cx={size.w} cy={0} r={size.h} /* reaches zero before the bottom and left edges, so no seam */ fx={size.w} fy={0}>
-              <Stop offset="0" stopColor={c.glow} stopOpacity={1} />
-              <Stop offset="1" stopColor={c.glow} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Rect x={0} y={0} width={size.w} height={size.h} fill="url(#glow)" />
-        </Svg>
-      )}
-    </View>
-  );
-});
 
 /** The launcher icon (lamp-amber bolt on Dusk ink) — same in both themes; the hairline keeps its edge on dark backgrounds. */
 export function AppIcon({ size = 64 }: { size?: number }) {
@@ -328,18 +296,18 @@ const styles = StyleSheet.create({
   noFontPadding: { includeFontPadding: false, textAlignVertical: "center" },
   scroll: { padding: space.gutter, gap: space.gap, paddingBottom: 32 },
   section: { gap: 8, marginTop: 8 },
-  field: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, minHeight: 50 },
+  field: { borderWidth: 1, borderRadius: radius.button, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, minHeight: 50 },
   fieldMulti: { minHeight: 96, textAlignVertical: "top" },
-  card: { borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 10 },
+  card: { borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 12 },
   buttonRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   button: { borderRadius: radius.button, paddingVertical: 13, paddingHorizontal: 16, minHeight: 48, justifyContent: "center" },
-  tile: { flex: 1, minHeight: 96, borderRadius: radius.tile, padding: 14, gap: 10, alignItems: "flex-start" },
-  tileRow: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: radius.tile, padding: 14, minHeight: 72 },
-  tileIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  pill: { borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 4, flexShrink: 1, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4 },
-  seg: { flexDirection: "row", borderRadius: 14, padding: 3 },
-  segItem: { flex: 1, borderRadius: 11, minHeight: 48, justifyContent: "center", paddingHorizontal: 4 }, // labels wrap, never touch the edge
-  insight: { flexDirection: "row", gap: 10, borderRadius: 16, padding: 12, alignItems: "flex-start" },
+  tile: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, borderRadius: radius.tile, paddingHorizontal: 16, paddingVertical: 12 },
+  tileStacked: { flexDirection: "column", alignItems: "flex-start", gap: 8 },
+  tileRow: { flexDirection: "row", alignItems: "center", gap: 16, borderRadius: radius.tile, padding: 16, minHeight: 72 },
+  pill: { borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4, flexShrink: 1, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4 },
+  seg: { flexDirection: "row", borderRadius: radius.button, padding: 4 },
+  segItem: { flex: 1, borderRadius: radius.button - 4, minHeight: 48, justifyContent: "center", paddingHorizontal: 4 }, // labels wrap, never touch the edge
+  insight: { flexDirection: "row", gap: 10, borderRadius: radius.tile, borderWidth: StyleSheet.hairlineWidth, padding: 12, alignItems: "flex-start" },
   backRow: { flexDirection: "row", alignItems: "center", gap: 8, marginLeft: -8 },
   backBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },

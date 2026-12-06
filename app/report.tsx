@@ -164,11 +164,11 @@ function Row({ icon, label, value, sub, onPress, first, loading, attention }: {
   icon: IconName; label: string; value?: string; sub?: string; onPress: () => void; first?: boolean; loading?: boolean; attention?: boolean;
 }) {
   const c = useColors();
-  const tint = attention ? c.warn : c.primary;
+  const tint = attention ? c.warn : c.muted;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}${value ? `, ${value}` : ""}`} onPress={onPress}
       style={({ pressed }) => [styles.row, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }, pressed && { backgroundColor: c.bg }]}>
-      <View style={[styles.rowIcon, { backgroundColor: c.pill }]}><Icon name={icon} size={20} color={tint} /></View>
+      <View style={styles.rowIcon}><Icon name={icon} size={20} color={tint} /></View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Txt v="body" weight="semibold" numberOfLines={1}>{label}</Txt>
         {loading ? <Skeleton w="60%" h={12} /> : !!sub && <Txt v="caption" color="muted" numberOfLines={1}>{sub}</Txt>}
@@ -181,5 +181,5 @@ function Row({ icon, label, value, sub, onPress, first, loading, attention }: {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 64 },
-  rowIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  rowIcon: { width: 24, alignItems: "center", justifyContent: "center" },
 });
