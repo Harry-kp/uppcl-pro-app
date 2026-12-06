@@ -14,7 +14,7 @@ test("text tokens keep 4.5:1 on their backgrounds", () => {
     for (const fg of ["text", "muted", "primary", "accent", "ok", "warn", "critical"] as const)
       for (const bg of ["bg", "surface", "pill", "accentSoft", "criticalSoft"] as const)
         if (ratio(t[fg], t[bg]) < 4.5) bad.push(`${fg} on ${bg}: ${ratio(t[fg], t[bg]).toFixed(2)}`);
-    for (const [fg, bg] of [["pillText", "pill"], ["onPrimary", "primary"], ["big", "glow"]] as const)
+    for (const [fg, bg] of [["pillText", "pill"], ["onPrimary", "primary"], ["big", "surface"]] as const)
       if (ratio(t[fg], t[bg]) < 4.5) bad.push(`${fg} on ${bg}`);
     expect(bad).toEqual([]);
   }

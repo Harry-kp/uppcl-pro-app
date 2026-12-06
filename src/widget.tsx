@@ -105,8 +105,8 @@ export function clearSnapshot(): void {
 }
 
 // The app's Dusk tokens (src/palette.ts); only the widget's own surfaces are set here.
-type Palette = { [K in "bg" | "text" | "muted" | "ok" | "warn" | "critical" | "big" | "glow" | "button" | "onButton" | "soft" | "onSoft"]: `#${string}` };
-const pick = (p: typeof light) => ({ text: p.text, muted: p.muted, ok: p.ok, warn: p.warn, critical: p.critical, big: p.big, glow: p.glow });
+type Palette = { [K in "bg" | "text" | "muted" | "ok" | "warn" | "critical" | "big" | "button" | "onButton" | "soft" | "onSoft"]: `#${string}` };
+const pick = (p: typeof light) => ({ text: p.text, muted: p.muted, ok: p.ok, warn: p.warn, critical: p.critical, big: p.big });
 const LIGHT = { ...pick(light), bg: light.bg, button: light.primary, onButton: light.onPrimary, soft: "#E3E4F4", onSoft: "#2B3380" } as Palette;
 const DARK = { ...pick(dark), bg: "#181A2E", button: dark.big, onButton: "#1B1C2E", soft: "#2A2D48", onSoft: dark.text } as Palette; // a touch lighter than the app: sits on wallpapers
 
@@ -192,8 +192,8 @@ function Body({ snap, c }: { snap: WidgetSnapshot | null; c: Palette }) {
 /** The card both sizes sit on. */
 function Card({ c, width, children }: { c: Palette; width: number; children: ReactNode }) {
   const card = (
-    <FlexWidget style={{ height: "match_parent", width: "match_parent", borderRadius: 24, padding: 16, flexDirection: "row",
-      backgroundGradient: { from: c.glow, to: c.bg, orientation: "TR_BL" } }}>
+    <FlexWidget style={{ height: "match_parent", width: "match_parent", borderRadius: 16, padding: 16, flexDirection: "row",
+      backgroundColor: c.bg }}>
       {children}
     </FlexWidget>
   );

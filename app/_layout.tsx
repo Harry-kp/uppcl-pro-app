@@ -23,7 +23,7 @@ import { getThemeChoice, keepThemeChoice, setThemeChoice, useColors } from "../s
 
 setThemeChoice(getThemeChoice()); // apply the saved theme before the first frame
 keepThemeChoice(); // and keep it through Android configuration changes (UX-R12)
-import { AppIcon, Button, Glow, Txt } from "../src/ui";
+import { AppIcon, Button, Txt } from "../src/ui";
 import { Icon } from "../src/icons";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { View } from "react-native";
@@ -171,7 +171,6 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   return (
     <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: c.bg, padding: 16, gap: 24 }}>
       <View style={{ marginHorizontal: -16, marginTop: -16, paddingTop: insets.top + 56, paddingBottom: 8, paddingHorizontal: 20 }}>
-        <Glow />
         <AppIcon />
         <Txt v="title" style={{ marginTop: 20 }}>{t("welcome_back")}</Txt>
         <Txt v="body" color="muted" style={{ marginTop: 4 }}>{t("unlock_desc")}</Txt>

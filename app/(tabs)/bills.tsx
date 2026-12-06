@@ -138,7 +138,7 @@ export default function Bills() {
                 ? <PdfLink label={t("pdf")} busy={busy === inv.invoice_id} onPress={() => pdf(inv.invoice_id, () => downloadBillPdf(inv))} />
                 : undefined}
             />
-            {payHere && <View style={styles.payHere}><Button label={t("pay_title")} icon="currencyRupee" onPress={() => router.push("/pay")} /></View>}
+            {payHere && <View style={styles.payHere}><Button label={t("pay_title")} onPress={() => router.push("/pay")} /></View>}
             </View>
           );
         })}
@@ -204,7 +204,7 @@ function Row({ title, sub, status, amount, amountColor, right, badge, first }: {
         {badge && <View style={{ flexDirection: "row", marginTop: 6 }}>{badge}</View>}
       </View>
       <View style={{ alignItems: "flex-end", gap: 4 }}>
-        {amount && <Txt v="body" numeric weight="bold" color={amountColor}>{amount}</Txt>}
+        {amount && <Txt v="body" numeric weight="semibold" color={amountColor}>{amount}</Txt>}
         {right}
       </View>
     </View>
@@ -225,7 +225,7 @@ function PdfLink({ label, onPress, busy }: { label: string; onPress: () => void;
   return (
     <Pressable accessibilityRole="button" onPress={onPress} disabled={busy} hitSlop={10} style={[styles.pdf, { opacity: busy ? 0.5 : 1 }]}>
       <Icon name="download" size={16} color={c.primary} />
-      <Txt v="label" color="primary" weight="bold">{label}</Txt>
+      <Txt v="label" color="primary" weight="semibold">{label}</Txt>
     </Pressable>
   );
 }

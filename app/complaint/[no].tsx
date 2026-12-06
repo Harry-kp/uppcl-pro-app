@@ -4,7 +4,7 @@ import { useCompensationCheck, useComplaintDetail, useMyComplaints } from "@shar
 import { CGRF_URL, CLAIM_DAYS, COMPENSATION_FORM_URL, lateBy, openFor, sourceKind } from "@shared/complaints";
 import { parseUppclDate, tidyRemark } from "@shared/utils";
 import { useI18n } from "../../src/i18n";
-import { useColors } from "../../src/theme";
+import { radius, useColors } from "../../src/theme";
 import { BackHeader, Button, Card, Insight, Pill, Screen, Skeleton, SkeletonRows, SlowNote, Txt } from "../../src/ui";
 import { openLink } from "../../src/links";
 import { Icon } from "../../src/icons";
@@ -134,7 +134,7 @@ export default function ComplaintDetail() {
                     onPress={() => Linking.openURL(`tel:${o.phone}`)} hitSlop={8}
                     style={({ pressed }) => [styles.call, { backgroundColor: c.pill, opacity: pressed ? 0.8 : 1 }]}>
                     <Icon name="call" size={18} color={c.pillText} />
-                    <Txt v="label" color="pillText" weight="bold">{t("call")}</Txt>
+                    <Txt v="label" color="pillText" weight="semibold">{t("call")}</Txt>
                   </Pressable>
                 )}
               </View>
@@ -193,7 +193,7 @@ function Fact({ label, value, first }: { label: string; value: string; first?: b
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
-  call: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40 },
+  call: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: radius.button, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40 },
   step: { flexDirection: "row", gap: 12 },
   rail: { width: 12, alignItems: "center", paddingTop: 6 },
   dot: { width: 10, height: 10, borderRadius: 5 },

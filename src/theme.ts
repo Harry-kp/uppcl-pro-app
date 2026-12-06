@@ -1,7 +1,7 @@
 /**
  * "Dusk" — indigo evening + lamp-amber. Every text colour here was checked
  * against its background at ≥ 4.5:1 (WCAG AA) in both schemes; re-check any
- * change. Amber marks only "today" and the balance glow; terracotta (critical)
+ * change. Amber marks only "today"; terracotta (critical)
  * is reserved for ≤ 2 days of balance.
  */
 import { Appearance, useColorScheme } from "react-native";
@@ -29,7 +29,7 @@ export const font = {
   hiBold: "AnekDevanagari_700Bold",
 } as const;
 
-export const radius = { card: 24, tile: 18, button: 14, pill: 999 } as const;
+export const radius = { card: 16, tile: 12, button: 12, pill: 8 } as const;
 export const space = { gutter: 16, gap: 12 } as const;
 
 /** App theme override: "system" follows the phone. Saved on the phone; applied at startup in app/_layout.tsx. */

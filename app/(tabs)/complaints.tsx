@@ -78,7 +78,7 @@ export default function Complaints() {
             <Pressable accessibilityRole="button" onPress={() => setConnect(true)} style={[styles.stale, { backgroundColor: c.pill }]}>
               <Icon name="refresh" size={18} color={c.pillText} />
               <Txt v="label" color="pillText" style={{ flex: 1 }}>{t(list.length ? "c19_stale" : "c19_expired")}</Txt>
-              <Txt v="label" color="pillText" weight="bold">{t("c19_refresh")}</Txt>
+              <Txt v="label" color="pillText" weight="semibold">{t("c19_refresh")}</Txt>
             </Pressable>
           )}
           {needsKyc1912() && <Insight tone="accent" icon="info" text={t("c19_kyc_body")} />}
@@ -250,7 +250,7 @@ function Contact({ icon, label, value, onPress, first, lines = 1 }: { icon: Icon
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${value}`} onPress={onPress}
       style={({ pressed }) => [styles.row, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }, pressed && { backgroundColor: c.bg }]}>
-      <View style={[styles.contactIcon, { backgroundColor: c.pill }]}><Icon name={icon} size={20} color={c.pillText} /></View>
+      <View style={styles.contactIcon}><Icon name={icon} size={20} color={c.muted} /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="caption" color="muted">{label}</Txt>
         <Txt v="body" weight="semibold" numeric numberOfLines={lines}>{value}</Txt>
@@ -265,5 +265,5 @@ const styles = StyleSheet.create({
   pair: { flexDirection: "row", gap: 10 },
   note: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   stale: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, minHeight: 48 },
-  contactIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  contactIcon: { width: 24, alignItems: "center", justifyContent: "center" },
 });

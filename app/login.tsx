@@ -10,7 +10,7 @@ import { HELPLINE_TEL } from "@shared/complaints";
 import { sessionWasExpired } from "@shared/session";
 import { useI18n, type Lang } from "../src/i18n";
 import { font, radius, useColors } from "../src/theme";
-import { AppIcon, animateNext, Button, Card, Glow, Insight, Txt, familyFor } from "../src/ui";
+import { AppIcon, animateNext, Button, Card, Insight, Txt, familyFor } from "../src/ui";
 import { ErrorNote } from "../src/errors";
 import { Icon, type IconName } from "../src/icons";
 import en from "../messages/en.json";
@@ -81,7 +81,6 @@ export default function Login() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {/* Welcome: the one place the brand speaks. */}
           <View style={[styles.welcome, { paddingTop: topInset + 12 }]}>
-            <Glow />
             <View style={styles.topBar}>
               <View style={styles.brand}>
                 <AppIcon size={40} />

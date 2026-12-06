@@ -13,7 +13,7 @@ import { clearPersistentCache } from "../src/cache";
 import { APP_VERSION, FROM_STORE, REPO, reportProblem, useUpdate } from "../src/github";
 import { DevSettingsSection } from "../src/dev"; // @dev-tools
 import { useI18n } from "../src/i18n";
-import {getThemeChoice, setThemeChoice, useColors, type ThemeChoice } from "../src/theme";
+import {getThemeChoice, radius, setThemeChoice, useColors, type ThemeChoice } from "../src/theme";
 import { BackHeader, Button, Card, Choices, Screen, Sheet, Txt, Field } from "../src/ui";
 import { rupees } from "@shared/utils";
 import { Icon, type IconName } from "../src/icons";
@@ -249,7 +249,7 @@ function Detail({ label, value, copy, first, sub, lead, lines = 1 }: { label: st
   const [copied, setCopied] = useState(false);
   return (
     <View style={[styles.detail, lead && { paddingVertical: 16 }, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
-      {lead && <View style={[styles.lead, { backgroundColor: c.pill }]}><Icon name="bolt" size={24} color={c.primary} /></View>}
+      {lead && <View style={styles.lead}><Icon name="bolt" size={24} color={c.muted} /></View>}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="caption" color="muted">{label}</Txt>
         <Txt v={lead ? "value" : "body"} numeric weight={lead ? undefined : "semibold"} numberOfLines={lines}>{value}</Txt>
@@ -258,7 +258,7 @@ function Detail({ label, value, copy, first, sub, lead, lines = 1 }: { label: st
       {copy && (
         <Pressable accessibilityRole="button" accessibilityLabel={t("copy_x", { label })} style={[styles.copy, { backgroundColor: c.pill }]}
           onPress={async () => { await Clipboard.setStringAsync(value); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
-          <Txt v="label" color="pillText" weight="bold">{copied ? t("copied") : t("copy")}</Txt>
+          <Txt v="label" color="pillText" weight="semibold">{copied ? t("copied") : t("copy")}</Txt>
         </Pressable>
       )}
     </View>
@@ -269,6 +269,6 @@ const styles = StyleSheet.create({
   value: { flexDirection: "row", alignItems: "center", gap: 4, maxWidth: "45%" },
   detail: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, minHeight: 56 },
   budgetRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  lead: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  copy: { borderRadius: 999, paddingHorizontal: 16, minHeight: 48, minWidth: 80, alignItems: "center", justifyContent: "center" },
+  lead: { width: 24, alignItems: "center", justifyContent: "center" },
+  copy: { borderRadius: radius.button, paddingHorizontal: 16, minHeight: 48, minWidth: 80, alignItems: "center", justifyContent: "center" },
 });
