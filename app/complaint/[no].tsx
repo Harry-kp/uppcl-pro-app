@@ -1,7 +1,7 @@
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { useCompensationCheck, useComplaintDetail, useMyComplaints } from "@shared/api";
-import { CGRF_URL, CLAIM_DAYS, COMPENSATION_FORM_URL, lateBy, openFor, sourceKind } from "@shared/complaints";
+import { useCompensationCheck, useComplaintDetail, useKnownComplaints, useMyComplaints } from "@shared/api";
+import { CGRF_URL, CLAIM_DAYS, closedAsDuplicate, COMPENSATION_FORM_URL, lateBy, openFor, realDuplicate, sourceKind } from "@shared/complaints";
 import { parseUppclDate, tidyRemark } from "@shared/utils";
 import { useI18n } from "../../src/i18n";
 import { useColors } from "../../src/theme";
@@ -19,6 +19,7 @@ export default function ComplaintDetail() {
   const { data: full, isLoading: more } = useComplaintDetail(no); // remarks, officers, area: ~4 s more
   // Only a record that is this complaint (a stale or odd cached answer must not replace the list row: BUG-030).
   const x = full?.complaint_no === no ? full : row;
+  const all = useKnownComplaints(); // to tell a true "Duplicate" closing from a false one
   // "30/09/2026 07:42:00 PM" (BUG-063): with the time, since how long a fix took is the point here.
   // The signed-in list has dates only ("19-May-2026"): then no made-up "12:00 am".
   const when = (d: string | null) => parseUppclDate(d)?.toLocaleString(locale, d?.includes(":")
@@ -29,7 +30,7 @@ export default function ComplaintDetail() {
   const filedAt = parseUppclDate(x?.entry_date ?? null);
   const claimBy = filedAt ? new Date(filedAt.getTime() + CLAIM_DAYS * 86_400_000) : null;
   const claimOpen = !!claimBy && claimBy.getTime() > Date.now();
-  const claim = useCompensationCheck(x && !x.is_open && lateBy(x) !== null && claimOpen ? x.complaint_no : null);
+  const claim = useCompensationCheck(x && !x.is_open && lateBy(x, all) !== null && claimOpen ? x.complaint_no : null);
 
   if (!x) return (
     <Screen>
@@ -41,7 +42,8 @@ export default function ComplaintDetail() {
   );
 
   const took = openFor(x);
-  const late = lateBy(x); // whole hours past UPPCL's own limit, only when measurable
+  const late = lateBy(x, all); // whole hours past UPPCL's own limit, only when measurable
+  const falseDuplicate = !!all && closedAsDuplicate(x) && !realDuplicate(x, all);
 
   const src = sourceKind(x.source);
   const closingNote = !x.is_open && x.closing_remarks && x.closing_remarks !== x.remarks ? tidyRemark(x.closing_remarks) : null;
@@ -83,6 +85,8 @@ export default function ComplaintDetail() {
         {full?.complaint_no === no && full.limit_hours === null && <Txt v="caption" color="muted">{t("cx_no_limit")}</Txt>}
       </Card>
 
+      {/* Closed as "Duplicate" with nothing else of yours open: say so plainly (it then counts toward the limit). */}
+      {falseDuplicate && <Insight tone="warn" icon="info" text={t("cx_false_duplicate")} />}
       {/* Open and already past the limit: the moment calling the JE helps (the numbers are just below). */}
       {x.is_open && late !== null && !!x.limit_hours && <Insight tone="warn" icon="schedule" text={t("cx_open_late", { h: x.limit_hours })} />}
       {/* Past UPPCL's own limit: the official next step is the consumer forum (Complaints tab has the full list). */}

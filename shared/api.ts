@@ -1241,3 +1241,12 @@ export const useMyComplaints = () => {
     { ...swrOpts, revalidateOnFocus: true, shouldRetryOnError: false } // a needed code won't appear by retrying
   );
 };
+/** Your complaints, each as its full record where one was opened before (clock times; the list has dates only). */
+export function useKnownComplaints(): ComplaintDetail[] | undefined {
+  const { data } = useMyComplaints();
+  const { cache } = useSWRConfig();
+  return data?.complaints.map((k) => {
+    const d = cache.get(`/complaints/detail/${encodeURIComponent(k.complaint_no)}`)?.data as ComplaintDetail | null | undefined;
+    return d?.complaint_no === k.complaint_no && !(d.is_open && !k.is_open) ? d : k; // a record saved while open is stale once closed
+  });
+}

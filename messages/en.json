@@ -542,6 +542,7 @@
     "cx_comp_how": "Open 1912's compensation form",
     "late_pill": "Late",
     "cx_late_a11y": "{type}, fixed {h} hours late",
+    "cx_false_duplicate": "Closed as a duplicate, but no other complaint of yours was open then.",
     "pl_row": "Bills by email",
     "pl_by_email": "Email · {email}",
     "pl_on_title": "Get bills by email?",
