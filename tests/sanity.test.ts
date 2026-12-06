@@ -593,6 +593,17 @@ describe("1912 outage information (form 9252)", () => {
   test("1912's '0' placeholders read as unknown", () => {
     expect(outageFromRow({ FEEDER: "0", DOWN_INFO: " " }).feeder).toBeNull();
   });
+  test("an outage with no end time yet is current; one that has ended isn't", async () => {
+    const { currentOutage } = await import("@shared/complaints");
+    const [o] = (parseByChild(one)["94516"] ?? []).map(outageFromRow); // 19:30 → 22:30
+    const at = (h: number, m = 0) => new Date(2026, 10, 17, h, m);
+    expect(currentOutage([o], at(21))).toBe(o);
+    expect(currentOutage([o], at(23))).toBeUndefined(); // ended: 1912 keeps listing it
+    const ongoing = { ...o, to: null };
+    expect(currentOutage([o, ongoing], at(23))).toBe(ongoing); // no end time: still on (was always hidden)
+    expect(currentOutage([{ ...o, to: "not known" }], at(23))?.to).toBe("not known");
+    expect(currentOutage(undefined)).toBeUndefined();
+  });
 });
 
 describe("planned cuts and escalation (public pages)", () => {

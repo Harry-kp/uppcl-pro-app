@@ -314,6 +314,10 @@ const clean = (v: string | undefined) => { const t = String(v ?? "").replace(/\s
 export function outageFromRow(r: Row): AreaOutage {
   return { id: clean(r.BREAKDOWN_ID), feeder: clean(r.FEEDER), substation: clean(r.SUBSTATION), kind: clean(r.DOWNTYPE), info: clean(r.DOWN_INFO), from: clean(r.DOWN_FROM), to: clean(r.DOWN_TO) };
 }
+/** The first outage still on: 1912 keeps listing ended ones. No end time (or one that doesn't parse) means ongoing. */
+export function currentOutage(list: readonly AreaOutage[] | undefined, now = new Date()): AreaOutage | undefined {
+  return list?.find((o) => { const end = parseUppclDate(o.to); return !end || end >= now; });
+}
 /**
  * Outages 1912 lists for the signed-in number's line, read the way its own page does (Nov 2026). Empty when there are
  * none — and also when 1912 doesn't know the line (its feeder code was 0 for a real account), so the app shows an
