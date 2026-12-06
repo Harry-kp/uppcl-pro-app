@@ -8,7 +8,7 @@ import {
   type DashboardResponse, type MonthlyInvoice,
 } from "@shared/api";
 import { platform } from "@shared/platform";
-import { derivePostpaid, derivePrepaid, schemeFromAddress, TARGET_RUNWAY_DAYS } from "@shared/insights";
+import { billRebate, derivePostpaid, derivePrepaid, schemeFromAddress, TARGET_RUNWAY_DAYS, withPaymentsFeed } from "@shared/insights";
 import { billingPeriod, kwh, parseUppclDate, rupees, toNum } from "@shared/utils";
 import { Bars } from "../../src/Bars";
 import { saveSnapshot } from "../../src/widget";
@@ -198,15 +198,16 @@ function Greeting({ data }: { data: DashboardResponse }) {
 function QuickActions({ data, onBill, billBusy, hasDues }: { data: DashboardResponse; onBill?: () => void; billBusy?: boolean; hasDues?: boolean }) {
   const { t } = useI18n();
   const [report, setReport] = useState(false); // "No power?" asks what's wrong first (src/report.tsx)
+  const payAhead = data.site.connectionType === "postpaid" && !hasDues;
   return (
     <View style={styles.actions}>
       <ReportSheet data={data} visible={report} onClose={() => setReport(false)} />
       {/* Prepaid has no bill PDF, so its tiles are the two ways to report a cut. */}
-      {onBill && <ActionTile icon="receiptLong" title={billBusy ? t("opening") : t("qa_bill")} onPress={onBill} disabled={billBusy} />}
-      <ActionTile icon="bolt" title={t("qa_no_power")} onPress={() => setReport(true)} />
+      {onBill && <ActionTile stacked={payAhead} icon="receiptLong" title={billBusy ? t("opening") : t("qa_bill")} onPress={onBill} disabled={billBusy} />}
+      <ActionTile stacked={payAhead} icon="bolt" title={t("qa_no_power")} onPress={() => setReport(true)} />
       {!onBill && <ActionTile icon="call" title={t("call_1912")} onPress={() => openLink(`tel:${HELPLINE_TEL}`)} />}
       {/* When a bill is due, the hero's Pay button is the one; the tile is for paying ahead. */}
-      {data.site.connectionType === "postpaid" && !hasDues && <ActionTile icon="currencyRupee" title={t("qa_pay")} onPress={() => router.push("/pay")} />}
+      {payAhead && <ActionTile stacked icon="currencyRupee" title={t("qa_pay")} onPress={() => router.push("/pay")} />}
     </View>
   );
 }
@@ -339,6 +340,7 @@ function Postpaid({ data }: { data: DashboardResponse }) {
   const { t, locale, lang } = useI18n();
   const { data: outstanding, error: outstandingError } = useOutstanding();
   const { data: invoiceResp } = useLatestInvoice();
+  const { data: payments } = usePayments(20);
   const { data: yearly } = useYearlyHistory();
   const { data: wssArrears } = useWssArrears();
   const { data: wssConsumer } = useWssConsumer();
@@ -366,7 +368,11 @@ function Postpaid({ data }: { data: DashboardResponse }) {
   // Paid the bill's on-time amount by the due date (the bill: ₹1,500, "₹1,485 if paid by 16 Oct"). UPPCL's balance
   // then still shows the ₹15 rebate until it applies it: that is not owed. Seen 7 Oct 2026.
   const settledWithRebate = (() => {
-    if (!leftAfterPay || !inv) return false;
+    if (!inv) return false;
+    // Paid anywhere (UPPCL site, bank, office): the bill record or payments feed shows it; same rebate rule.
+    const rebate = billRebate(withPaymentsFeed([inv], payments?.data ?? [])[0]);
+    if (rebate !== null && Math.abs(d.outstandingAmt - rebate) <= 1) return true;
+    if (!leftAfterPay) return false;
     const bill = toNum(inv.bill_amt), gap = bill - leftAfterPay.amount;
     const due = parseUppclDate(inv.due_dt)?.getTime();
     return gap > 0 && gap <= bill * 0.02 && Math.abs(d.outstandingAmt - gap) <= 1 && !!due && leftAfterPay.at <= due + 86_399_000;

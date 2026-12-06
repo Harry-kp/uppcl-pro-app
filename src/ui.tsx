@@ -181,15 +181,15 @@ function toneColors(c: Colors, tone: Tone) {
 /** Status pill: never colour alone — always an icon and a word too. */
 /** A quick-action tile: icon, title, optional one-line description. One look for the same job on Home and
  *  Complaints (UX-R27). `primary` is the filled card for a screen's main action (icon left, text right). */
-export function ActionTile({ icon, title, desc, onPress, primary, disabled }: {
-  icon: IconName; title: string; desc?: string; onPress: () => void; primary?: boolean; disabled?: boolean;
+export function ActionTile({ icon, title, desc, onPress, primary, disabled, stacked }: {
+  icon: IconName; title: string; desc?: string; onPress: () => void; primary?: boolean; disabled?: boolean; stacked?: boolean; // icon above the label: three in a row
 }) {
   const c = useColors();
   const fg = primary ? c.onPrimary : c.text;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={desc ? `${title}, ${desc}` : title} accessibilityState={{ disabled: !!disabled }}
       onPress={onPress} disabled={disabled}
-      style={({ pressed }) => [primary ? styles.tileRow : styles.tile,
+      style={({ pressed }) => [primary ? styles.tileRow : styles.tile, stacked && styles.tileStacked,
         primary ? { backgroundColor: c.primary } : { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth },
         { opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }]}>
       <Icon name={icon} size={20} color={primary ? c.onPrimary : c.muted} />
@@ -302,6 +302,7 @@ const styles = StyleSheet.create({
   buttonRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   button: { borderRadius: radius.button, paddingVertical: 13, paddingHorizontal: 16, minHeight: 48, justifyContent: "center" },
   tile: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, borderRadius: radius.tile, paddingHorizontal: 16, paddingVertical: 12 },
+  tileStacked: { flexDirection: "column", alignItems: "flex-start", gap: 8 },
   tileRow: { flexDirection: "row", alignItems: "center", gap: 16, borderRadius: radius.tile, padding: 16, minHeight: 72 },
   pill: { borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4, flexShrink: 1, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4 },
   seg: { flexDirection: "row", borderRadius: radius.button, padding: 4 },

@@ -64,7 +64,7 @@ export default function Complaints() {
         // Never an empty, locked list: what connecting gets you, and one button.
         <Card>
           <View style={styles.note}>
-            <Icon name="lock" size={20} color={c.primary} />
+            <Icon name="lock" size={20} color={c.muted} />
             <View style={{ flex: 1, gap: 2 }}>
               <Txt v="body" weight="semibold">{t("c19_card_title")}</Txt>
               <Txt v="caption" color="muted">{t("c19_card_body")}</Txt>

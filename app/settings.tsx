@@ -189,7 +189,7 @@ function Row({ icon, label, value, valueTone, right, onPress, first, tone, check
   const c = useColors();
   const body = (
     <>
-      <Icon name={icon} size={20} color={tone ? c.critical : c.primary} />
+      <Icon name={icon} size={20} color={tone ? c.critical : c.muted} />
       <Txt v="body" weight="semibold" color={tone} style={{ flex: 1 }}>{label}</Txt>
       {value !== undefined && (
         <View style={styles.value}>
