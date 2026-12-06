@@ -13,7 +13,7 @@ import { newSealKey, sealBody, solveAltcha, wssEncrypt, wssDecrypt, type AltchaC
 import { platform } from "./platform";
 import { areaOutages, compensationCheck, complaintDetail, complaints, connected1912, forget1912, plannedCutList, type AreaOutage } from "./complaints";
 import type { PlannedList } from "./plannedCuts";
-import { billingPeriod, indiaTime } from "./utils";
+import { billingPeriod, indiaTime, istStamp } from "./utils";
 import {
   getSession,
   saveSession,
@@ -46,15 +46,15 @@ export const unloadAll: Unloader = (o) => bound.unload(o);
 // sends this same key. It identifies the app, not the user.
 const UPPCL_API_KEY = "5ab6ef2e-5051-4923-aa65-dc82883af26b";
 const DEFAULT_TENANT = "b3ba0ab0-05bc-11f0-bf77-932b3a8bb3cd";
-const IST_OFFSET = "+05:30";
+const ymd = (d: Date) => istStamp(d).slice(0, 10); // the day in India, not toISOString's UTC day
 
 function ist(d: Date): string {
-  return `${d.toISOString().split("T")[0]}T00:00:00${IST_OFFSET}`;
+  return `${ymd(d)}T00:00:00+05:30`;
 }
 
 /** End-of-day IST timestamp — UPPCL's eventsummary `to` wants 23:59:59, not 00:00:00. */
 function istEnd(d: Date): string {
-  return `${d.toISOString().split("T")[0]}T23:59:59${IST_OFFSET}`;
+  return `${ymd(d)}T23:59:59+05:30`;
 }
 
 /** Human date like "01 Jun 2025" — the format bill/billHistory expects for from/to. */
@@ -620,8 +620,8 @@ async function fetcher<T>(key: string): Promise<T> {
   if (key.startsWith("/bills")) {
     const days = parseInt(params.get("days") ?? "90");
     const limit = parseInt(params.get("limit") ?? String(days));
-    const start = daysAgo(days).toISOString().split("T")[0];
-    const end = today.toISOString().split("T")[0];
+    const start = ymd(daysAgo(days));
+    const end = ymd(today);
     return uppcl_post("bill/search", { skip: 0, limit, tenantId: tid, connectionId: cid, from: start, to: end }) as Promise<T>;
   }
 
@@ -663,13 +663,7 @@ async function fetcher<T>(key: string): Promise<T> {
   if (key.startsWith("/day")) {
     // One day in 15-minute steps (what UPPCL SMART's "day" view uses). The body depends on the meter's data
     // source; only "jeu" and "hes" are known (Oct 2026). Others answer null, and the card stays hidden.
-    const date = params.get("date") ?? "";
-    const [y, m, d] = date.split("-").map(Number);
-    const from = new Date(y, m - 1, d, 0, 0, 0), to = new Date(y, m - 1, d, 23, 59, 59);
-    const src = String((site as Record<string, unknown>).dataSource ?? "");
-    const body = src === "jeu" ? { deviceId: did, groupBy: "day", uom: "kWh", date, fromDate: ist(from), toDate: ist(to), consumerId: cid, periodicity: "IN" }
-      : src === "hes" ? { deviceId: did, groupBy: "day", uom: "kWh", date, from: ist(new Date(from.getTime() - 1000)), to: ist(to) }
-      : null;
+    const body = dayBody(String((site as Record<string, unknown>).dataSource ?? ""), params.get("date") ?? "", did, cid);
     if (!body) return { data: null } as T;
     return uppcl_post("eventsummary/v2/search?skip=0&limit=1000", body) as Promise<T>;
   }
@@ -702,6 +696,15 @@ async function fetcher<T>(key: string): Promise<T> {
 
 // ─── Dashboard composite ──────────────────────────────────────────────────────
 
+/** eventsummary/v2/search body for one day ("YYYY-MM-DD") in 15-minute steps; null for an unknown data source. */
+export function dayBody(src: string, date: string, did: string, cid: string): Record<string, string> | null {
+  const [y, m, d] = date.split("-").map(Number);
+  const from = new Date(y, m - 1, d, 0, 0, 0), to = new Date(y, m - 1, d, 23, 59, 59);
+  return src === "jeu" ? { deviceId: did, groupBy: "day", uom: "kWh", date, fromDate: istStamp(from), toDate: istStamp(to), consumerId: cid, periodicity: "IN" }
+    : src === "hes" ? { deviceId: did, groupBy: "day", uom: "kWh", date, from: istStamp(new Date(from.getTime() - 1000)), to: istStamp(to) } // day start − 1 s
+    : null;
+}
+
 function safeFloat(x: unknown, def = 0): number {
   const n = parseFloat(String(x));
   return isNaN(n) ? def : n;
@@ -714,8 +717,8 @@ async function fetchDashboard(
   tid: string
 ): Promise<unknown> {
   const today = new Date();
-  const start90 = daysAgo(90).toISOString().split("T")[0];
-  const todayStr = today.toISOString().split("T")[0];
+  const start90 = ymd(daysAgo(90));
+  const todayStr = ymd(today);
 
   const [balResp, billsResp, paysResp, dailyResp] = await Promise.all([
     uppcl_post("site/prepaidBalance?fetchCache=false", { connectionId: cid }).catch(() => ({ data: null })) as Promise<{ data: unknown }>,

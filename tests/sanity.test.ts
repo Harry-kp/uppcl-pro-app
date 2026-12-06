@@ -280,6 +280,23 @@ describe("1912 sign-in payload (RSA-OAEP, SHA-256)", () => {
   });
 });
 
+describe("dates sent to UPPCL are India's day, not UTC's (Dec 2026)", () => {
+  test("istStamp keeps the phone's (India's) wall clock, also between midnight and 05:30", async () => {
+    const { istStamp } = await import("@shared/utils");
+    expect(istStamp(new Date(2026, 11, 6, 0, 0, 0))).toBe("2026-12-06T00:00:00+05:30"); // toISOString's day: 5 Dec in India
+    expect(istStamp(new Date(2026, 11, 6, 5, 29, 59))).toBe("2026-12-06T05:29:59+05:30");
+    expect(istStamp(new Date(2026, 0, 1, 23, 59, 59))).toBe("2026-01-01T23:59:59+05:30");
+  });
+  test("the day view asks for that day, start to end", async () => {
+    const { dayBody } = await import("@shared/api");
+    expect(dayBody("jeu", "2026-12-06", "D", "C")).toEqual({ deviceId: "D", groupBy: "day", uom: "kWh", date: "2026-12-06",
+      fromDate: "2026-12-06T00:00:00+05:30", toDate: "2026-12-06T23:59:59+05:30", consumerId: "C", periodicity: "IN" });
+    expect(dayBody("hes", "2026-03-01", "D", "C")).toEqual({ deviceId: "D", groupBy: "day", uom: "kWh", date: "2026-03-01",
+      from: "2026-02-28T23:59:59+05:30", to: "2026-03-01T23:59:59+05:30" }); // day start − 1 s, across a month
+    expect(dayBody("jiostreams", "2026-12-06", "D", "C")).toBeNull();
+  });
+});
+
 describe("late against UPPCL's own time limit", () => {
   const base = { limit_hours: 6, entry_date: "19/05/2026 03:31:00 PM", closing_remarks: "DT FUSE REPAIRED", is_open: false };
   test("fixed in 17 h with a 6 h limit: 11 hours late", async () => {

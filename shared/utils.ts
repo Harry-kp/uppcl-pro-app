@@ -78,6 +78,15 @@ export const indiaTime = (_k: string, v: unknown) =>
   typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?\+05:?30$/.test(v) ? v.replace(/\+05:?30$/, "") : v;
 
 /**
+ * A phone-local (= India, see indiaTime) wall-clock time as UPPCL takes it: "2026-12-06T00:00:00+05:30".
+ * Not toISOString(): that is the UTC date, a day early from midnight to 05:30 in India.
+ */
+export function istStamp(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}+05:30`;
+}
+
+/**
  * UPPCL dates come as ISO, "05-SEP-2026 10:30:00" or "05-09-2026". Browsers are lenient with
  * the last two; Hermes (React Native) isn't, so parse them explicitly. null when unparseable.
  */
