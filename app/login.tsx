@@ -31,7 +31,7 @@ const METHOD_KEY = "login_method"; // last way that worked here; not a secret
 /** What went wrong, by what the user can do about it: fix what they typed, fix their connection, or wait on UPPCL / tell us. */
 type Fail = { kind: "creds" } | { kind: "offline" } | { kind: "slow" } | { kind: "other"; error: unknown };
 
-// UPPCL answers a bad login with 401, or 409 "Incorrect Username or Password." (see humanizeError).
+// UPPCL answers a bad login with 401, 409 "Incorrect Username or Password.", or 409 "No account found" for an unknown user.
 const BAD_CREDS = /(invalid|incorrect) (credentials|username|password)|missing login params/i;
 const RESEND_S = 30;
 
@@ -47,7 +47,7 @@ const masked = (to: CodeTo) => ("phone" in to ? `${to.phone.slice(0, 2)}••�
 function failOf(e: unknown): Fail {
   // A timeout is UPPCL being slow, not the user's internet: don't send them to check airplane mode.
   if ((e as { kind?: string }).kind === "network") return { kind: /timeout/i.test(String((e as { reason?: string }).reason)) ? "slow" : "offline" };
-  if (e instanceof ProxyError && (e.status === 401 || e.status === 403 || BAD_CREDS.test(e.reason))) return { kind: "creds" };
+  if (e instanceof ProxyError && (e.status === 401 || e.status === 403 || BAD_CREDS.test(e.reason)) || isNoAccount(e)) return { kind: "creds" };
   return { kind: "other", error: e }; // UPPCL down, captcha trouble, or our bug: ErrorNote says whose side
 }
 /** Which code problem UPPCL means, so each gets its own advice. */
