@@ -270,16 +270,44 @@ async function timeLimit(type: string | null, sub: string | null): Promise<numbe
   } catch { return undefined; } // the detail still shows; just no deadline line
 }
 
+type ComplaintTimes = { complaint_no?: string; entry_date: string | null; closing_date: string | null; is_open: boolean };
+
+export const closedAsDuplicate = (c: { is_open: boolean; closing_remarks?: string | null }) => !c.is_open && /duplicate/i.test(c.closing_remarks ?? "");
+
+/**
+ * Was another of your complaints open when this one was filed? Only then is a "Duplicate" closing note true: field
+ * staff close real no-supply complaints as "Duplicate" with nothing else open (Dec 2026). Dates without a clock time
+ * (the signed-in list) are compared by day, and a same-day overlap that can't be ruled out counts as one: a complaint
+ * is never called late on a guess.
+ */
+export function realDuplicate(c: ComplaintTimes, all: readonly ComplaintTimes[]): boolean {
+  const filed = parseUppclDate(c.entry_date);
+  if (!filed) return true;
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const timed = (s: string | null) => !!c.entry_date?.includes(":") && !!s?.includes(":");
+  return all.some((k) => {
+    if (k === c || (!!c.complaint_no && k.complaint_no === c.complaint_no)) return false;
+    const from = parseUppclDate(k.entry_date);
+    if (!from) return true;
+    if (timed(k.entry_date) ? from >= filed : day(from) > day(filed)) return false; // filed after this one
+    if (k.is_open) return true;
+    const to = parseUppclDate(k.closing_date);
+    return !to || (timed(k.closing_date) ? to >= filed : day(to) >= day(filed));
+  });
+}
+
 /**
  * Whole hours past UPPCL's own time limit, else null. Only when it can be measured honestly: both times have a clock
- * time (the signed-in list has dates only), and the closing note doesn't say there was nothing to fix. A closed
+ * time (the signed-in list has dates only), and the closing note doesn't say there was nothing to fix (a "Duplicate"
+ * note only counts when `all`, your other complaints, shows one was open: realDuplicate). A closed
  * complaint gets an hour's grace for UPPCL's paperwork (tickets are often closed a while after the fix).
  */
-export function lateBy(c: { limit_hours?: number | null; entry_date: string | null; closing_date: string | null; is_open: boolean; closing_remarks?: string | null }, now = Date.now()): number | null {
+export function lateBy(c: ComplaintTimes & { limit_hours?: number | null; closing_remarks?: string | null }, all?: readonly ComplaintTimes[], now = Date.now()): number | null {
   if (!c.limit_hours) return null;
   const took = openFor(c, now);
   if (took === null) return null;
-  if (!c.is_open && /already|no fault|not found|duplicate|wrong complaint|no complaint/i.test(c.closing_remarks ?? "")) return null;
+  // A "Duplicate" note ("Duplicate complaint already registered") is checked against your list; without it, trusted.
+  if (closedAsDuplicate(c) ? !all || realDuplicate(c, all) : !c.is_open && /already|no fault|not found|wrong complaint|no complaint/i.test(c.closing_remarks ?? "")) return null;
   const over = took / 3_600_000 - c.limit_hours;
   return over > (c.is_open ? 0 : 1) ? Math.max(1, Math.round(over)) : null;
 }

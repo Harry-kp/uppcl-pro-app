@@ -318,7 +318,66 @@ describe("late against UPPCL's own time limit", () => {
     const { lateBy, } = await import("@shared/complaints");
     const { parseUppclDate } = await import("@shared/utils");
     const now = parseUppclDate("19/05/2026 09:45:00 PM")!.getTime(); // 6 h 14 min open
-    expect(lateBy({ ...base, is_open: true, closing_date: null }, now)).toBe(1);
+    expect(lateBy({ ...base, is_open: true, closing_date: null }, undefined, now)).toBe(1);
+  });
+});
+
+describe("a 'Duplicate' closing note counts only if another complaint was open (Dec 2026)", () => {
+  // Synthetic: NO SUPPLY, 4 h urban limit. Field staff close real complaints as "Duplicate" with nothing else open.
+  const dup = { limit_hours: 4, closing_remarks: "Duplicate", is_open: false };
+  test("closed 9 min after filing with nothing else open, and refiled when the power stayed off: false duplicate", async () => {
+    const { closedAsDuplicate, lateBy, realDuplicate } = await import("@shared/complaints");
+    const first = { ...dup, complaint_no: "T1", entry_date: "03/11/2026 12:01:00 PM", closing_date: "03/11/2026 12:10:00 PM" };
+    const again = { complaint_no: "T2", entry_date: "03/11/2026 12:36:00 PM", closing_date: null, is_open: true };
+    expect(closedAsDuplicate(first)).toBe(true);
+    expect(realDuplicate(first, [first, again])).toBe(false); // the later one doesn't make the first a duplicate
+    expect(lateBy(first, [first, again])).toBeNull(); // 9 min: not past the limit, just a false note
+  });
+  test("6 h 19 min with nothing else open: 2 hours late, not exempt", async () => {
+    const { lateBy, realDuplicate } = await import("@shared/complaints");
+    const c = { ...dup, complaint_no: "T3", entry_date: "05/11/2026 12:05:00 PM", closing_date: "05/11/2026 06:24:00 PM" };
+    const older = { complaint_no: "T0", entry_date: "01/11/2026 09:00:00 AM", closing_date: "01/11/2026 11:00:00 AM", is_open: false };
+    expect(realDuplicate(c, [c, older])).toBe(false);
+    expect(lateBy(c, [c, older])).toBe(2);
+    expect(lateBy(c)).toBeNull(); // without the list the note is trusted, as before
+    expect(lateBy({ ...c, closing_remarks: "Duplicate complaint already registered" }, [c, older])).toBe(2); // "already" doesn't hide it
+    expect(lateBy({ ...c, closing_remarks: "Issue already resolved" }, [c, older])).toBeNull(); // other notes: unchanged
+  });
+  test("no chart limit: never late, but still a false duplicate", async () => {
+    const { lateBy, realDuplicate } = await import("@shared/complaints");
+    const c = { ...dup, limit_hours: null, complaint_no: "T4", entry_date: "07/11/2026 03:11:00 PM", closing_date: "07/11/2026 05:40:00 PM" };
+    expect(lateBy(c, [c])).toBeNull();
+    expect(realDuplicate(c, [c])).toBe(false);
+  });
+  test("filed while another complaint was still open: a true duplicate stays exempt", async () => {
+    const { lateBy, realDuplicate } = await import("@shared/complaints");
+    const a = { complaint_no: "TA", entry_date: "09/11/2026 10:00:00 AM", closing_date: "09/11/2026 11:00:00 AM", is_open: false };
+    const b = { ...dup, complaint_no: "TB", entry_date: "09/11/2026 10:30:00 AM", closing_date: "09/11/2026 05:30:00 PM" };
+    expect(realDuplicate(b, [a, b])).toBe(true);
+    expect(lateBy(b, [a, b])).toBeNull();
+    expect(lateBy(b, [b])).toBe(3); // the same complaint with nothing else open: 7 h against 4
+    const stillOpen = { ...a, closing_date: null, is_open: true };
+    expect(realDuplicate(b, [stillOpen, b])).toBe(true);
+    const closedBefore = { ...a, closing_date: "09/11/2026 10:20:00 AM" };
+    expect(realDuplicate(b, [closedBefore, b])).toBe(false);
+  });
+  test("an open complaint is measured as before, whatever its notes say", async () => {
+    const { lateBy } = await import("@shared/complaints");
+    const c = { ...dup, complaint_no: "T5", is_open: true, entry_date: "11/11/2026 01:00:00 PM", closing_date: null };
+    expect(lateBy(c, [c], parseUppclDate("11/11/2026 06:10:00 PM")!.getTime())).toBe(1);
+  });
+  test("missing clock times or dates: an overlap that can't be ruled out counts, so nothing is called late on a guess", async () => {
+    const { realDuplicate } = await import("@shared/complaints");
+    const c = { ...dup, complaint_no: "T6", entry_date: "13/11/2026 02:00:00 PM", closing_date: "13/11/2026 08:00:00 PM" };
+    const sameDay = { complaint_no: "T7", entry_date: "13-Nov-2026", closing_date: "13-Nov-2026", is_open: false }; // list row: dates only
+    expect(realDuplicate(c, [c, sameDay])).toBe(true);
+    const dayBefore = { complaint_no: "T8", entry_date: "12-Nov-2026", closing_date: "12-Nov-2026", is_open: false };
+    expect(realDuplicate(c, [c, dayBefore])).toBe(false);
+    const dayAfter = { complaint_no: "T9", entry_date: "14-Nov-2026", closing_date: null, is_open: true };
+    expect(realDuplicate(c, [c, dayAfter])).toBe(false);
+    expect(realDuplicate(c, [c, { complaint_no: "TX", entry_date: null, closing_date: null, is_open: false }])).toBe(true);
+    expect(realDuplicate(c, [c, { ...dayBefore, closing_date: null }])).toBe(true); // closed, but no closing date
+    expect(realDuplicate({ ...c, entry_date: null }, [c])).toBe(true);
   });
 });
 

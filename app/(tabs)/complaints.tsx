@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { useDashboard, useMyComplaints, useSeenComplaintDetail, useTenantPreferences, useTickets, type ComplaintDetail } from "@shared/api";
+import { useDashboard, useKnownComplaints, useMyComplaints, useSeenComplaintDetail, useTenantPreferences, useTickets, type ComplaintDetail } from "@shared/api";
 import { parseUppclDate, recordSummary } from "@shared/utils";
 import { CGRF_STATUS_URL, CGRF_URL, cgrfNodalUrl, cgrfStatusFrom, connected1912, type CgrfStatus, HELPLINE_TEL, HELPLINE_TOLL_FREE, JANSUNWAI_URL, is1912LoginOnly, lateBy, needsKyc1912, openFor, signedIn1912 } from "@shared/complaints";
 import { Connect1912Sheet } from "../../src/connect1912";
@@ -165,15 +165,16 @@ export default function Complaints() {
 
 /** Complaint list rows. */
 function ComplaintRows({ list }: { list: ComplaintDetail[] }) {
-  return <>{list.slice(0, 10).map((x, i) => <ComplaintRow key={x.complaint_no} x={x} first={i === 0} />)}</>;
+  const all = useKnownComplaints();
+  return <>{list.slice(0, 10).map((x, i) => <ComplaintRow key={x.complaint_no} x={x} all={all} first={i === 0} />)}</>;
 }
 
-function ComplaintRow({ x, first }: { x: ComplaintDetail; first: boolean }) {
+function ComplaintRow({ x, all, first }: { x: ComplaintDetail; all?: ComplaintDetail[]; first: boolean }) {
   const c = useColors();
   const { t, locale, span, upstream } = useI18n();
   // Late only once its full record has been seen (it has the times and UPPCL's limit); the list itself has dates only.
   const { data: seen } = useSeenComplaintDetail(x.complaint_no);
-  const late = seen ? lateBy(seen) : null;
+  const late = seen ? lateBy(seen, all) : null;
   const what = x.sub_type || x.type ? upstream(x.sub_type || x.type!) : t("complaint_no", { no: x.complaint_no });
   // "#PV010126… · 19 May · fixed in 3 h 22 min": the date, and how long UPPCL took (or has taken so far).
   const d = parseUppclDate(x.entry_date), ms = openFor(seen ?? x);
