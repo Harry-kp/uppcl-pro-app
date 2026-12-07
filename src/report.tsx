@@ -14,7 +14,7 @@ import { Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import {mutate, useAreaOutage, useDashboard, useDowntime, useMyComplaints, usePlannedCuts, useSeenComplaintDetail, useTenantPreferences, type DashboardResponse } from "@shared/api";
 import { cityOf, myPlannedCuts, type MyCut } from "@shared/plannedCuts";
-import { fileSupplyComplaint, HELPLINE_TEL, HELPLINE_TOLL_FREE, LINK_ACCOUNT_URL, latestPlannedCutPdf, PVVNL_HOME, is1912FilingPaused, is1912LoginOnly, is1912NotLinked, noPowerSmsUrl, openFor, prepareSupplyComplaint, type SupplyDraft } from "@shared/complaints";
+import { currentOutage, fileSupplyComplaint, HELPLINE_TEL, HELPLINE_TOLL_FREE, LINK_ACCOUNT_URL, latestPlannedCutPdf, PVVNL_HOME, is1912FilingPaused, is1912LoginOnly, is1912NotLinked, noPowerSmsUrl, openFor, prepareSupplyComplaint, type SupplyDraft } from "@shared/complaints";
 import { platform } from "@shared/platform";
 import { nameCase, parseUppclDate } from "@shared/utils";
 import { Connect1912Sheet } from "./connect1912";
@@ -222,8 +222,7 @@ export function useOutageLine(): string | null {
   const { t, locale } = useI18n();
   const { data } = useAreaOutage();
   const now = new Date();
-  // 1912 keeps listing outages after they end: only a current one helps.
-  const o = data?.find((x) => !(parseUppclDate(x.to)! < now));
+  const o = currentOutage(data, now);
   if (!o) return null;
   const where = o.feeder ?? o.substation;
   const at = (s: string | null) => { const d = parseUppclDate(s); if (!d) return s ?? "";
