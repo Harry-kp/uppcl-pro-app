@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import {mutate, useAreaOutage, useDashboard, useDowntime, useMyComplaints, usePlannedCuts, useSeenComplaintDetail, useTenantPreferences, type DashboardResponse } from "@shared/api";
+import {mutate, useAreaOutage, useComplaintDetail, useDashboard, useDowntime, useMyComplaints, usePlannedCuts, useSeenComplaintDetail, useTenantPreferences, type DashboardResponse } from "@shared/api";
 import { cityOf, myPlannedCuts, type MyCut } from "@shared/plannedCuts";
 import { currentOutage, fileSupplyComplaint, HELPLINE_TEL, HELPLINE_TOLL_FREE, LINK_ACCOUNT_URL, latestPlannedCutPdf, PVVNL_HOME, is1912FilingPaused, is1912LoginOnly, is1912NotLinked, noPowerSmsUrl, openFor, prepareSupplyComplaint, type SupplyDraft } from "@shared/complaints";
 import { platform } from "@shared/platform";
@@ -24,6 +24,7 @@ import { useColors } from "./theme";
 import { animateNext, Button, Insight, Sheet, Txt, useSlow, Field } from "./ui";
 import { Icon } from "./icons";
 import { openLink } from "./links";
+import { useComplaintReminders } from "./alerts";
 
 export type Problem = "no_power" | "voltage" | "phase" | "danger";
 
@@ -49,6 +50,7 @@ export function useOwnDraft(data: DashboardResponse | undefined, supply: Exclude
 export function Filed({ complaintNo, place, onTrack }: { complaintNo: string | null; place?: string | null; onTrack: () => void }) {
   const c = useColors();
   const { t } = useI18n();
+  useComplaintReminders(useComplaintDetail(complaintNo ?? undefined).data); // the limit comes with the full record
   return (
     <View style={{ gap: 12, alignItems: "center", paddingVertical: 16 }}>
       <View style={styles.done}><Icon name="checkCircle" size={48} color={c.ok} /></View>

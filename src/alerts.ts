@@ -13,12 +13,15 @@ import "./boot";
 import * as BackgroundTask from "expo-background-task";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
-import { ensureFreshSession, getDashboard, getDowntime, getLatestInvoice, login, type MonthlyInvoice } from "@shared/api";
+import { useEffect } from "react";
+import { ensureFreshSession, getDashboard, getDowntime, getLatestInvoice, login, type ComplaintDetail, type MonthlyInvoice } from "@shared/api";
 import { derivePostpaid, derivePrepaid } from "@shared/insights";
+import { escalationTimes, officersOf } from "@shared/complaints";
 import { billingPeriod, daysBetween, rupees } from "@shared/utils";
 import en from "../messages/en.json";
 import hi from "../messages/hi.json";
 import { FINGERPRINT_KEY, keystore } from "./boot";
+import { useI18n } from "./i18n";
 import { saveSnapshot } from "./widget";
 
 const TASK = "uppcl-pro-alerts";
@@ -92,6 +95,44 @@ function notify(title: string, body: string, href?: string) {
     content: { title, body, data: href ? { href } : {} },
     trigger: { channelId: CHANNEL },
   });
+}
+
+const reminderId = (no: string, i: number) => `cx:${no}:${i}`;
+
+/**
+ * An open complaint's reminders: one notification per officer, when UPPCL's limit passes (JE), then twice it (AE), and
+ * so on; a tap opens the complaint. Re-set each time the complaint is seen, gone once it shows closed. Needs only
+ * notification permission (given by default before Android 13), not the opt-in alerts: a complaint is short-lived.
+ */
+export function useComplaintReminders(x: ComplaintDetail | null | undefined) {
+  const { t } = useI18n();
+  const officers = x ? officersOf(x) : [];
+  const times = x ? escalationTimes(x, officers.length) : [];
+  useEffect(() => {
+    if (!x || (x.is_open && x.limit_hours === undefined)) return; // a list row (no limit yet): keep what is set
+    void (async () => {
+      await Promise.all([0, 1, 2].map((i) => Notifications.cancelScheduledNotificationAsync(reminderId(x.complaint_no, i))));
+      if (!times.length || !(await Notifications.getPermissionsAsync()).granted) return;
+      await ensureChannel();
+      await Promise.all(times.map((at, i) => at > Date.now() && Notifications.scheduleNotificationAsync({
+        identifier: reminderId(x.complaint_no, i),
+        content: {
+          title: t("cx_alert_title", { who: t(officers[i].role) }),
+          body: t("cx_alert_body", { no: x.complaint_no, h: x.limit_hours! * (i + 1) }),
+          data: { href: `/complaint/${x.complaint_no}` },
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
+      })));
+    })().catch(() => {}); // a reminder is a nicety; never break the screen over it
+  }, [x?.complaint_no, times.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Drop reminders of complaints the list now shows closed (they may close without being opened again). */
+export async function dropClosedReminders(closed: readonly string[]): Promise<void> {
+  if (!closed.length) return;
+  const gone = new Set(closed);
+  const all = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(all.filter((n) => gone.has(/^cx:(.+):\d$/.exec(n.identifier)?.[1] ?? "")).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
 }
 
 export async function checkAlerts(now: number = Date.now()): Promise<void> {

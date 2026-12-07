@@ -1,7 +1,7 @@
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useCompensationCheck, useComplaintDetail, useKnownComplaints, useMyComplaints } from "@shared/api";
-import { CGRF_URL, CLAIM_DAYS, closedAsDuplicate, COMPENSATION_FORM_URL, lateBy, openFor, realDuplicate, sourceKind } from "@shared/complaints";
+import { CGRF_URL, CLAIM_DAYS, closedAsDuplicate, COMPENSATION_FORM_URL, escalationTimes, lateBy, officersOf, openFor, realDuplicate, sourceKind } from "@shared/complaints";
 import { parseUppclDate, tidyRemark } from "@shared/utils";
 import { useI18n } from "../../src/i18n";
 import { radius, useColors } from "../../src/theme";
@@ -9,6 +9,7 @@ import { BackHeader, Button, Card, Insight, Pill, Screen, Skeleton, SkeletonRows
 import { openLink } from "../../src/links";
 import { Icon } from "../../src/icons";
 import { TextLink } from "../../src/report";
+import { useComplaintReminders } from "../../src/alerts";
 
 export default function ComplaintDetail() {
   const c = useColors();
@@ -31,6 +32,7 @@ export default function ComplaintDetail() {
   const claimBy = filedAt ? new Date(filedAt.getTime() + CLAIM_DAYS * 86_400_000) : null;
   const claimOpen = !!claimBy && claimBy.getTime() > Date.now();
   const claim = useCompensationCheck(x && !x.is_open && lateBy(x, all) !== null && claimOpen ? x.complaint_no : null);
+  useComplaintReminders(x);
 
   if (!x) return (
     <Screen>
@@ -47,12 +49,13 @@ export default function ComplaintDetail() {
 
   const src = sourceKind(x.source);
   const closingNote = !x.is_open && x.closing_remarks && x.closing_remarks !== x.remarks ? tidyRemark(x.closing_remarks) : null;
-  // Escalation chain, lowest first. Only officers UPPCL actually assigned (a number is enough to call).
-  const officers = [
-    { role: t("je"), name: x.je_name, phone: x.je_mobile },
-    { role: t("ae"), name: x.ae_name, phone: x.ae_mobile },
-    { role: t("xen"), name: x.xen_name, phone: x.xen_mobile },
-  ].filter((o) => o.name || o.phone);
+  // Escalation chain, lowest first: one officer per limit passed (JE at the limit, AE at twice it, XEN at three times).
+  const officers = officersOf(x);
+  const times = escalationTimes(x, officers.length);
+  const now = Date.now();
+  const due = times.filter((at) => at <= now).length - 1; // the officer to call now; -1 = still inside the limit
+  const nextAt = times.find((at) => at > now);
+  const at = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
 
   return (
     <Screen>
@@ -87,8 +90,9 @@ export default function ComplaintDetail() {
 
       {/* Closed as "Duplicate" with nothing else of yours open: say so plainly (it then counts toward the limit). */}
       {falseDuplicate && <Insight tone="warn" icon="info" text={t("cx_false_duplicate")} />}
-      {/* Open and already past the limit: the moment calling the JE helps (the numbers are just below). */}
-      {x.is_open && late !== null && !!x.limit_hours && <Insight tone="warn" icon="schedule" text={t("cx_open_late", { h: x.limit_hours })} />}
+      {/* Open past the limit: who to call now and when the next one is due (the numbers are just below). */}
+      {due >= 0 && <Insight tone="warn" icon="schedule" text={t("cx_open_late", { h: x.limit_hours!, who: t(officers[due].role) })
+        + (nextAt ? ` ${t("cx_next_rung", { time: at(nextAt), who: t(officers[due + 1].role) })}` : "")} />}
       {/* Past UPPCL's own limit: the official next step is the consumer forum (Complaints tab has the full list). */}
       {late !== null && <TextLink label={t("cx_escalate")} onPress={() => openLink(CGRF_URL)} />}
 
@@ -130,15 +134,15 @@ export default function ComplaintDetail() {
             {officers.map((o, i) => (
               <View key={o.role} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Txt v="caption" color="muted">{o.role}</Txt>
+                  <Txt v="caption" color="muted">{t(o.role)}</Txt>
                   <Txt v="body" weight="semibold" numberOfLines={1} color={o.name ? undefined : "muted"}>{o.name || t("cx_no_name")}</Txt>
                 </View>
                 {o.phone && (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("call_x", { name: o.name ?? o.role })}
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("call_x", { name: o.name ?? t(o.role) })}
                     onPress={() => Linking.openURL(`tel:${o.phone}`)} hitSlop={8}
-                    style={({ pressed }) => [styles.call, { backgroundColor: c.pill, opacity: pressed ? 0.8 : 1 }]}>
-                    <Icon name="call" size={18} color={c.pillText} />
-                    <Txt v="label" color="pillText" weight="semibold">{t("call")}</Txt>
+                    style={({ pressed }) => [styles.call, { backgroundColor: i === due ? c.primary : c.pill, opacity: pressed ? 0.8 : 1 }]}>
+                    <Icon name="call" size={18} color={i === due ? c.onPrimary : c.pillText} />
+                    <Txt v="label" color={i === due ? "onPrimary" : "pillText"} weight="semibold">{t(i === due ? "call_now" : "call")}</Txt>
                   </Pressable>
                 )}
               </View>
