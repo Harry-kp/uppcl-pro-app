@@ -27,7 +27,7 @@ import { saveSnapshot } from "./widget";
 const TASK = "uppcl-pro-alerts";
 const CREDS_KEY = "app_alert_creds"; // only from versions before UX-R39: a fallback, never written now
 const ON_KEY = "app_alerts_on";
-const SEEN = { low: "app_alert_low_day", bill: "app_alert_bill_id", due: "app_alert_due_day", cut: "app_alert_cut", budget: "app_alert_budget_month", signin: "app_alert_signin" } as const;
+const SEEN = { low: "app_alert_low_day", bill: "app_alert_bill_id", due: "app_alert_due_day", cut: "app_alert_cut", budget: "app_alert_budget_month", signin: "app_alert_signin", late: "app_alert_late_month", load: "app_alert_load_month" } as const;
 const BUDGET_KEY = "app_budget";
 
 /** The user's monthly bill budget in ₹, or null when off. Kept on the phone only. */
@@ -151,6 +151,7 @@ export async function checkAlerts(now: number = Date.now()): Promise<void> {
   }
   keystore.removeItem(SEEN.signin);
   const today = new Date(now).toDateString();
+  const ym = new Date(now).toISOString().slice(0, 7);
   const day = (d: Date | string) => new Date(d).toLocaleDateString(s.locale, { weekday: "short", day: "numeric", month: "short" });
   const data = await getDashboard();
   let estimate = 0; // this month's projected bill (postpaid) or 30-day spend estimate (prepaid)
@@ -158,7 +159,19 @@ export async function checkAlerts(now: number = Date.now()): Promise<void> {
   if (data.site.connectionType === "postpaid") {
     const resp = await getLatestInvoice().catch(() => null);
     const inv = (resp?.data as MonthlyInvoice | undefined)?.invoice_id ? (resp!.data as MonthlyInvoice) : null;
-    estimate = derivePostpaid(data, { inv: inv ?? undefined }, now).projectedBill;
+    const q = derivePostpaid(data, { inv: inv ?? undefined }, now);
+    estimate = q.projectedBill;
+    // Last month's bill not out by the 10th: once a month (UPPCL bills every smart meter monthly since May 2026).
+    if (q.billLate && keystore.getItem(SEEN.late) !== ym) {
+      const prev = new Date(new Date(now).getFullYear(), new Date(now).getMonth() - 1, 1).toLocaleDateString(s.locale, { month: "long" });
+      await notify(fill(s.bill_late_title, { month: prev }), fill(s.bill_late, { month: prev }), "/");
+      keystore.setItem(SEEN.late, ym);
+    }
+    // Load above the sanctioned load: UPPCL then raises it, and the fixed charge with it. Once a month.
+    if (q.demandPct !== null && q.demandPct >= 100 && keystore.getItem(SEEN.load) !== ym) {
+      await notify(s.load_over_title, fill(s.load_over, { kw: q.sanctioned, peak: q.peakKw.toFixed(1) }), "/details");
+      keystore.setItem(SEEN.load, ym);
+    }
     if (inv) {
       const month = billingPeriod(inv.bill_dt).from.toLocaleDateString(s.locale, { month: "long" });
       const amount = rupees(Math.abs(Number(inv.bill_amt)), { decimals: 0 });
@@ -205,7 +218,6 @@ export async function checkAlerts(now: number = Date.now()): Promise<void> {
 
   // Budget: once a month, when the estimate first goes over the user's amount.
   const budget = getBudget();
-  const ym = new Date(now).toISOString().slice(0, 7);
   if (budget && estimate > budget && keystore.getItem(SEEN.budget) !== ym) {
     await notify(fill(s.budget_notif_title, { amount: rupees(budget, { decimals: 0 }) }), fill(s.budget_notif_body, { proj: rupees(estimate, { decimals: 0 }) }), "/usage");
     keystore.setItem(SEEN.budget, ym);

@@ -97,6 +97,15 @@ describe("insights", () => {
     expect(r.billPaid).toBe(true);
   });
 
+  test("derivePostpaid: September's bill not out after the 10th → billLate (never without an invoice)", () => {
+    const inv = { bill_dt: iso(2026, 9, 2), due_dt: iso(2026, 9, 16), bill_amt: "1260", payment_dt: iso(2026, 9, 10) };
+    const late = (i: object | undefined, day: number) => derivePostpaid(dash(), { outstandingAmount: "0", inv: i } as never, at(2026, 10, day)).billLate;
+    expect(late(inv, 10)).toBe(false); // UPPCL has until the 10th
+    expect(late(inv, 11)).toBe(true);
+    expect(late({ ...inv, bill_dt: iso(2026, 10, 3) }, 11)).toBe(false); // September's bill came
+    expect(late(undefined, 25)).toBe(false); // bill history down proves nothing
+  });
+
   test("derivePostpaid: no invoice (UPPCL bill history down) on 1 Oct → September's bill from daily readings", () => {
     // 29 of September's 30 days reported (daily lag), 7 units each; no monthly rollup for September yet.
     const daily = Array.from({ length: 29 }, (_, i) => row(iso(2026, 9, i + 1), 7));
@@ -196,7 +205,7 @@ describe("sample data (demo mode + dev scenarios)", () => {
     const d = mockFor("/dashboard", pay) as DashboardResponse;
     expect(d.site.connectionType).toBe(id.startsWith("prepaid") ? "prepaid" : "postpaid");
     expect(Array.isArray(d.consumption_30d.daily)).toBe(true);
-    expect((mockFor("/bills/invoices", pay) as { data: unknown[] }).data).toHaveLength(6);
+    expect((mockFor("/bills/invoices", pay) as { data: unknown[] }).data).toHaveLength(id === "post_late" ? 5 : 6); // post_late: this month's bill not out
     expect((mockFor("/unknown", pay) as { data: unknown[] }).data).toEqual([]);
     if (id === "portal_down") {
       expect(() => mockFor("wss:v2/InstaPayment/GetPayBillDetails", pay)).toThrow(ProxyError);

@@ -8,6 +8,8 @@ import { billedMonthKwh, billingPeriod, daysBetween, FALLBACK_RATE, mean, parseU
 
 /** Days of balance a recharge should buy. */
 export const TARGET_RUNWAY_DAYS = 40;
+/** UPPCL sends each month's bill by this day (all smart meters postpaid since May 2026). */
+export const BILL_BY_DAY = 10;
 
 const byBillDate = (a: DailyBill, b: DailyBill) => new Date(a.billDate).getTime() - new Date(b.billDate).getTime();
 
@@ -161,13 +163,16 @@ export function monthFromDaily(daily: ConsumptionRow[], monthStart: Date): numbe
   const sanctioned = toNum(data.site.sanctionedLoad);
   const demandPct = sanctioned > 0 && peakKw > 0 ? Math.round((peakKw / sanctioned) * 100) : null;
 
+  // Last month's bill should be out by the 10th. Only with a real invoice to compare (a missing history proves nothing).
+  const billLate = !!lastBilledFrom && lastBilledFrom < prevStart && today.getDate() > BILL_BY_DAY;
+
   // Paid = a payment date exists (payment_amt may differ slightly via rounding).
   const billPaid = inv ? Boolean((inv.payment_dt || "").trim()) : false;
 
   return {
     series, labels, avgDailyKwh, outstandingAmt, hasDues, daysToDue, cycleProgress,
     cycleKwh, effectiveRate, rateFrom, projectedKwh, projectedBill, projVsLast, pfLatest,
-    peakKw, sanctioned, demandPct, lastBillAmt, billPaid, pendingBill,
+    peakKw, sanctioned, demandPct, lastBillAmt, billPaid, pendingBill, billLate,
   };
 }
 
