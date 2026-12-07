@@ -312,6 +312,23 @@ export function lateBy(c: ComplaintTimes & { limit_hours?: number | null; closin
   return over > (c.is_open ? 0 : 1) ? Math.max(1, Math.round(over)) : null;
 }
 
+/** The officers UPPCL assigned, lowest first: the order to call them in. Only those with a name or a number. */
+export const officersOf = (x: ComplaintDetail) => ([
+  { role: "je", name: x.je_name, phone: x.je_mobile },
+  { role: "ae", name: x.ae_name, phone: x.ae_mobile },
+  { role: "xen", name: x.xen_name, phone: x.xen_mobile },
+] as const).filter((o) => o.name || o.phone);
+
+/**
+ * When each of `n` officers becomes the one to call on an open complaint: the first at UPPCL's limit, the next at twice
+ * it, and so on. Empty unless the limit and a filing time with a clock are known (the signed-in list has dates only).
+ */
+export function escalationTimes(c: ComplaintTimes & { limit_hours?: number | null }, n: number): number[] {
+  const from = c.entry_date?.includes(":") ? parseUppclDate(c.entry_date)?.getTime() : undefined;
+  if (!c.is_open || !c.limit_hours || !from) return [];
+  return Array.from({ length: n }, (_, i) => from + (i + 1) * c.limit_hours! * 3_600_000);
+}
+
 /**
  * 1912's own pre-check for a compensation claim ("Register For Compensation", form 14047; read the way its page does,
  * one lookup at a time — its single combined request hangs, Nov 2026). `possible` only means 1912 will take the claim

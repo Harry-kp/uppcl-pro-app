@@ -535,7 +535,7 @@
     "cx_limit": "UPPCL की समय सीमा: {h} घंटे",
     "cx_late": "{h} घंटे देर से",
     "cx_limit_src": "UPPCL के अपने 1912 चार्ट से।",
-    "cx_open_late": "UPPCL की {h} घंटे की समय सीमा निकल गई। जूनियर इंजीनियर (JE) को फ़ोन करें।",
+    "cx_open_late": "UPPCL की {h} घंटे की समय सीमा निकल गई। अब {who} को फ़ोन करें।",
     "cx_comp_title": "बिजली UPPCL की तय समय सीमा के बाद ठीक हुई",
     "cx_comp_body": "देरी के लिए 1912 पर मुआवज़े का फ़ॉर्म है। लागू होगा या नहीं, UPPCL तय करेगा।",
     "cx_comp_steps": "1912 पर (मोबाइल से साइन इन करें): Register For Compensation → Compensation Against Service → #{no} डालें → Search → Check Arrear → Save.",
@@ -689,6 +689,10 @@
     "up_single_phase": "एक फ़ेज़",
     "up_transformer_damaged": "ट्रांसफ़ॉर्मर खराब",
     "up_billing_related": "बिल से जुड़ी",
-    "up_meter_related": "मीटर से जुड़ी"
+    "up_meter_related": "मीटर से जुड़ी",
+    "cx_next_rung": "{time} तक ठीक नहीं हुआ? तब {who} को फ़ोन करें।",
+    "call_now": "अभी कॉल करें",
+    "cx_alert_title": "बिजली अब भी नहीं आई? {who} को फ़ोन करें",
+    "cx_alert_body": "शिकायत {no} को {h} घंटे हो गए, UPPCL की समय सीमा से ज़्यादा। नंबर के लिए टैप करें।"
   }
 }
