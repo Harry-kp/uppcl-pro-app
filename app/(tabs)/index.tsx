@@ -16,7 +16,7 @@ import { HELPLINE_TEL, openFor } from "@shared/complaints";
 import { getBudget } from "../../src/alerts";
 import { FINGERPRINT_KEY, JUST_PAID_KEY, keystore, NAME_KEY, UPPCL_SMART_URL } from "../../src/boot";
 import { UpdateCard } from "../../src/github";
-import { AreaOutageNote, PlannedCutBanner, ReportSheet, useOutageLine } from "../../src/report";
+import { AreaOutageNote, PlannedCutBanner, ReportSheet, TextLink, useOutageLine } from "../../src/report";
 
 import { ErrorNote } from "../../src/errors";
 import { useI18n } from "../../src/i18n";
@@ -397,12 +397,12 @@ function Postpaid({ data }: { data: DashboardResponse }) {
       ? { ...base, label: t("amount_due"), big: `₹${rupees(d.outstandingAmt, { decimals: 0 })}`, pay: true, tone: overdue ? "critical" : "warn",
           line: due ? t(overdue ? "overdue_since" : "widget_due_by", { date: due }) : "", status: t(overdue ? "widget_status_overdue" : "widget_status_due") }
       : d.pendingBill
-        ? { ...base, label: t("bill_on_way", { month: month(d.pendingBill.month) }), big: `₹${rupees(d.pendingBill.amount, { decimals: 0 })}`, line: t("bill_expected", { next: thisMonth }), tone: "ok", status: t("widget_status_on_way") }
+        ? { ...base, label: t(d.billLate ? "bill_late_label" : "bill_on_way", { month: month(d.pendingBill.month) }), big: `₹${rupees(d.pendingBill.amount, { decimals: 0 })}`, line: d.billLate ? "" : t("bill_expected", { next: thisMonth }), tone: "ok", status: t("widget_status_on_way") }
         // Nothing due: this month's running cost, like Home; a paid last bill rides along as the line.
         : { ...base, label: t("month_so_far", { month: thisMonth }), big: `₹${rupees(d.cycleKwh * d.effectiveRate, { decimals: 0 })}`, tone: "ok",
             line: billStatus?.tone === "ok" && billMonth ? t("widget_month_paid", { month: billMonth }) : t("not_billed", { next: nextMonth }),
             status: billStatus?.tone === "ok" ? t("widget_paid") : t("widget_status_running") });
-  }, [hasDues, d.outstandingAmt, d.cycleKwh, d.effectiveRate, d.pendingBill?.amount, billStatus?.tone, billMonth, inv?.due_dt, overdue, thisMonth, nextMonth, lang, locale, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hasDues, d.outstandingAmt, d.cycleKwh, d.effectiveRate, d.pendingBill?.amount, d.billLate, billStatus?.tone, billMonth, inv?.due_dt, overdue, thisMonth, nextMonth, lang, locale, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function download() {
     if (!inv) return;
@@ -419,7 +419,10 @@ function Postpaid({ data }: { data: DashboardResponse }) {
   const warnings: { id: string; tone: "ok" | "warn" | "critical"; icon: IconName; text: string }[] = [];
   if (arrears > 0) warnings.push({ id: "arrears", tone: "critical", icon: "warning", text: t("arrears_warn", { amount: rupees(arrears, { decimals: 0 }) }) });
   if (d.pfLatest !== null && d.pfLatest < 0.9) warnings.push({ id: "pf", tone: "warn", icon: "trendingUp", text: t("pf_risk", { pf: d.pfLatest.toFixed(2) }) });
-  if (d.demandPct !== null && d.demandPct >= 85) warnings.push({ id: "demand", tone: d.demandPct >= 100 ? "critical" : "warn", icon: "bolt", text: t("demand_risk", { pct: d.demandPct, kw: d.sanctioned }) });
+  // Above the sanctioned load UPPCL raises it to the highest load seen (Jul 2026), and the fixed charge with it.
+  if (d.demandPct !== null && d.demandPct >= 85) warnings.push({ id: "demand", tone: d.demandPct >= 100 ? "critical" : "warn", icon: "bolt",
+    text: t(d.demandPct >= 100 ? "load_over" : "demand_risk", { pct: d.demandPct, kw: kwh(d.sanctioned, 0), peak: kwh(d.peakKw, 1) }) });
+  if (d.billLate) warnings.push({ id: "late", tone: "warn", icon: "schedule", text: t("bill_late", { month: month(new Date(now.getFullYear(), now.getMonth() - 1, 1)) }) });
   if (scheme) warnings.push({ id: "scheme", tone: "ok", icon: "savings", text: t("scheme_ok", { scheme }) });
 
   const last7 = d.series.slice(-7);
@@ -470,9 +473,9 @@ function Postpaid({ data }: { data: DashboardResponse }) {
           <>
             {d.pendingBill ? (
               <>
-                <Txt v="label" color="muted">{t("bill_on_way", { month: month(d.pendingBill.month) })}</Txt>
+                <Txt v="label" color="muted">{t(d.billLate ? "bill_late_label" : "bill_on_way", { month: month(d.pendingBill.month) })}</Txt>
                 <Txt v="hero" numeric color="big">₹{rupees(d.pendingBill.amount, { decimals: 0 })}</Txt>
-                <Txt v="label" color="muted" numeric>{t("bill_on_way_line", { next: thisMonth, units: kwh(d.pendingBill.kwh, 0), month: month(d.pendingBill.month) })}</Txt>
+                <Txt v="label" color="muted" numeric>{t(d.billLate ? "bill_late_line" : "bill_on_way_line", { next: thisMonth, units: kwh(d.pendingBill.kwh, 0), month: month(d.pendingBill.month) })}</Txt>
               </>
             ) : (
               d.cycleKwh > 0 ? (
@@ -507,6 +510,7 @@ function Postpaid({ data }: { data: DashboardResponse }) {
       {/* No answer on dues must not read as "nothing due" (the hero then shows an estimate, not ₹0 due). */}
       {!!outstandingError && !outstanding && <Insight tone="warn" icon="warning" text={t("due_unknown")} />}
       {warnings.map((w) => <Insight key={w.id} tone={w.tone} icon={w.icon} text={w.text} />)}
+      {d.billLate && <TextLink label={t("bill_late_ask")} onPress={() => openLink(`tel:${HELPLINE_TEL}`)} />}
 
       <QuickActions data={data} onBill={inv ? download : () => router.push("/bills")} billBusy={downloading} hasDues={hasDues} />
       {!!pdfError && <ErrorNote error={pdfError} compact />}

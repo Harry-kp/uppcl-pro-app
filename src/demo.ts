@@ -11,7 +11,7 @@ import { useSyncExternalStore } from "react";
 import { ProxyError } from "@shared/api";
 import type { KeyValueStore } from "@shared/platform";
 
-export type ScenarioId = "prepaid_ok" | "prepaid_low" | "post_due" | "post_overdue" | "post_clear" | "portal_down" | "offline";
+export type ScenarioId = "prepaid_ok" | "prepaid_low" | "post_due" | "post_overdue" | "post_clear" | "post_late" | "portal_down" | "offline";
 export type PayOutcome = "success" | "failed" | "pending";
 
 export const SCENARIOS: { id: ScenarioId; label: string }[] = [
@@ -20,6 +20,7 @@ export const SCENARIOS: { id: ScenarioId; label: string }[] = [
   { id: "post_due", label: "Postpaid · bill due in 6 days" },
   { id: "post_overdue", label: "Postpaid · bill overdue" },
   { id: "post_clear", label: "Postpaid · nothing due" },
+  { id: "post_late", label: "Postpaid · bill late + load over limit" },
   { id: "portal_down", label: "Bill portal + 1912 down (UPPCL errors)" },
   { id: "offline", label: "No internet" },
 ];
@@ -57,14 +58,14 @@ const env = <T>(data: T) => ({ code: 200, message: "OK", data });
 // Daily kWh: calm around 6–8 with one clear spike, deterministic.
 const kwhOn = (i: number) => (i === 9 ? 12.4 : 6.2 + ((i * 37) % 21) / 10);
 
-function consumption(days: number) {
+function consumption(days: number, peak = 1.8) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   return Array.from({ length: days }, (_, k) => {
     const i = days - 1 - k; // days ago, oldest first
     const t = today.getTime() - (i + 1) * DAY; // readings lag a day
     const v = kwhOn(i);
     return { energyImportKWH: { unit: "kWh", value: v, measureTime: iso(t) }, energyImportKVAH: { unit: "kVAh", value: v * 1.02, measureTime: iso(t) },
-      energyExportKWH: { unit: "kWh", value: 0, measureTime: iso(t) }, power: { unit: "kW", value: 1.8, measureTime: iso(t) } };
+      energyExportKWH: { unit: "kWh", value: 0, measureTime: iso(t) }, power: { unit: "kW", value: i === 9 ? peak : 1.8, measureTime: iso(t) } };
   });
 }
 
@@ -99,7 +100,7 @@ function data(id: Exclude<ScenarioId, "portal_down" | "offline">) {
     userId: "test-user", name: "9000012345", customerName: "Asha Verma", address: "House 12, Test Nagar, Meerut", pincode: "250001",
     sanctionedLoad: "3", connectionType: prepaid ? "prepaid" : "postpaid", meterInstallationNumber: "TESTMETER01", meterPhase: "1", meterType: "smart",
   };
-  const daily30 = consumption(30);
+  const daily30 = consumption(30, id === "post_late" ? 3.4 : 1.8);
   const balance = id === "prepaid_low" ? 130 : 540;
   const perDay = 61;
   const dailyBills = daily30.map((r, i) => {
@@ -119,8 +120,8 @@ function data(id: Exclude<ScenarioId, "portal_down" | "offline">) {
   // Postpaid invoices: the latest one is this month's bill (covers last month).
   const thisBillDt = new Date(new Date().getFullYear(), new Date().getMonth(), 2).getTime();
   const dueDt = id === "post_overdue" ? t - 3 * DAY : t + 6 * DAY;
-  const latestPaid = id === "post_clear";
-  const invoices = [0, 1, 2, 3, 4, 5].map((k) => {
+  const latestPaid = id === "post_clear" || id === "post_late";
+  const invoices = (id === "post_late" ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5]).map((k) => { // post_late: this month's bill not out
     const d = new Date(new Date().getFullYear(), new Date().getMonth() - k, 2).getTime();
     const amt = k === 0 ? 1922 : k === 3 ? -412 : 1600 + k * 110;
     const paid = k > 0 || latestPaid;

@@ -418,7 +418,7 @@
     "tap_bar": "Tap a bar to see that day",
     "planned_cut": "Planned power cut",
     "pf_risk": "Your bill may get a penalty for poor power quality ({pf}). See Meter details.",
-    "demand_risk": "You used {pct}% of your connection's {kw} kW limit. Above 85% can add a penalty.",
+    "demand_risk": "Your highest load is {pct}% of your {kw} kW sanctioned load. If it goes above, UPPCL raises the sanctioned load, and the fixed charge on every bill.",
     "scheme_ok": "Eligible for {scheme}",
     "arrears_warn": "₹{amount} in arrears. Pay it to avoid disconnection.",
     "customer_care": "Customer care",
@@ -440,7 +440,7 @@
     "widget_balance_ok": "Balance OK",
     "widget_setup": "Open Bijli Saathi to set up",
     "alerts_post": "Bill reminders",
-    "alerts_post_desc": "A notification when a new bill is ready, and 3 days before it's due if unpaid. Also planned power cuts.",
+    "alerts_post_desc": "A notification when a new bill is ready, 3 days before it's due if unpaid, and when a bill is late. Also planned power cuts, and load above your sanctioned load.",
     "test_btn": "Send a test notification",
     "test_title": "Bijli Saathi alerts are on",
     "test_body": "This is how alerts will look. You can turn them off in Settings.",
@@ -490,7 +490,7 @@
     "healthy": "Healthy",
     "penalty_risk": "Penalty risk",
     "peak_demand": "Highest load in the last 30 days",
-    "peak_desc": "Your sanctioned load is {kw} kW. Staying under 85% avoids demand penalties.",
+    "peak_desc": "Your sanctioned load is {kw} kW. If your highest load goes above it, UPPCL raises it and the fixed charge on every bill.",
     "no_messages": "No messages or alarms from UPPCL.",
     "more_details": "Meter details",
     "tip_title": "Tip from UPPCL",
@@ -689,6 +689,13 @@
     "up_single_phase": "Single phase",
     "up_transformer_damaged": "Transformer damaged",
     "up_billing_related": "Billing related",
-    "up_meter_related": "Meter related"
+    "up_meter_related": "Meter related",
+    "load_over": "Your highest load ({peak} kW) went above your {kw} kW sanctioned load. UPPCL now raises the sanctioned load to your highest load, and the fixed charge on every bill goes up. Run the AC, geyser and iron one at a time.",
+    "load_over_title": "Load above your sanctioned load",
+    "bill_late": "{month}'s bill hasn't come yet. UPPCL sends bills by the 10th. Ask 1912 about it.",
+    "bill_late_title": "No {month} bill yet",
+    "bill_late_ask": "Call 1912 about the bill",
+    "bill_late_label": "{month}'s bill is late",
+    "bill_late_line": "Estimated from the {units} units you used in {month}"
   }
 }
