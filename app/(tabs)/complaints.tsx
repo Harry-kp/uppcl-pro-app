@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useDashboard, useKnownComplaints, useMyComplaints, useSeenComplaintDetail, useTenantPreferences, useTickets, type ComplaintDetail } from "@shared/api";
@@ -10,6 +10,7 @@ import { useI18n } from "../../src/i18n";
 import {useColors } from "../../src/theme";
 import { ActionTile, Insight, Button, Card, Field, Pill, Screen, Sheet, Txt, SkeletonRows, SlowNote } from "../../src/ui";
 import { keystore } from "../../src/boot";
+import { dropClosedReminders } from "../../src/alerts";
 import { Icon, type IconName } from "../../src/icons";
 import { openLink } from "../../src/links";
 import { DangerRow, openPlannedCuts, PlannedCutSheet, ReportSheet, useCutWhen, useMyPlannedCuts } from "../../src/report";
@@ -33,6 +34,8 @@ export default function Complaints() {
   const [connect, setConnect] = useState(false);
   const linked = !!connected1912();
   const expired = is1912LoginOnly(complaints.error);
+  const closed = complaints.data?.complaints.filter((k) => !k.is_open).map((k) => k.complaint_no).join();
+  useEffect(() => { if (closed) void dropClosedReminders(closed.split(",")).catch(() => {}); }, [closed]); // no reminder for a fixed fault
   // UPPCL messages and meter alarms are advanced: they live in Meter details (app/details.tsx).
 
   // Same complaint flows as Home: the two-tap no-power sheet, and the full form for anything else.

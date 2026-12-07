@@ -322,6 +322,20 @@ describe("late against UPPCL's own time limit", () => {
   });
 });
 
+describe("who to call when (one officer per limit passed)", () => {
+  test("JE at the limit, AE at twice it, XEN at three times; nothing when closed or dates-only", async () => {
+    const { escalationTimes } = await import("@shared/complaints");
+    const { parseUppclDate } = await import("@shared/utils");
+    const open = { limit_hours: 4, entry_date: "19/05/2026 03:00:00 PM", closing_date: null, is_open: true };
+    const h = (n: number) => parseUppclDate("19/05/2026 03:00:00 PM")!.getTime() + n * 3_600_000;
+    expect(escalationTimes(open, 3)).toEqual([h(4), h(8), h(12)]);
+    expect(escalationTimes(open, 1)).toEqual([h(4)]); // only a JE assigned
+    expect(escalationTimes({ ...open, is_open: false }, 3)).toEqual([]);
+    expect(escalationTimes({ ...open, entry_date: "19-May-2026" }, 3)).toEqual([]);
+    expect(escalationTimes({ ...open, limit_hours: null }, 3)).toEqual([]);
+  });
+});
+
 describe("a 'Duplicate' closing note counts only if another complaint was open (Dec 2026)", () => {
   // Synthetic: NO SUPPLY, 4 h urban limit. Field staff close real complaints as "Duplicate" with nothing else open.
   const dup = { limit_hours: 4, closing_remarks: "Duplicate", is_open: false };
